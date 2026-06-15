@@ -785,6 +785,9 @@
 
     /* ============================ render loop ============================ */
     const clock=new THREE.Clock(); let elapsed=0;
+    // floating labels are force-hidden every frame unless the timeline is inside their scene window
+    const flyLabelEl=document.getElementById("flyLabel"), uniLabelEl=document.getElementById("uniLabel");
+    let flyWin=[Infinity,Infinity], uniWin=[Infinity,Infinity];
     function render(){
       const dt=Math.min(clock.getDelta(),0.05); elapsed+=dt;
       // continuous spin on visible bodies
@@ -797,6 +800,10 @@
       if(bodies.nebula.visible) bodies.nebula.lookAt(camera.position);
       if(bodies.blackhole.visible) bodies.blackhole.lookAt(camera.position);
       camera.lookAt(0,0,0);
+      // bulletproof: kill leftover floating labels outside their own scene (immune to scrub/replay)
+      if(typeof tl!=="undefined"){ const tt=tl.time();
+        if(tt<flyWin[0]||tt>flyWin[1]) flyLabelEl.style.opacity="0";
+        if(tt<uniWin[0]||tt>uniWin[1]) uniLabelEl.style.opacity="0"; }
       renderer.render(scene,camera);
       requestAnimationFrame(render);
     }
@@ -913,6 +920,7 @@
       textIn(L("sc-fly"),"<0.2");
       tl.to({},{duration:2});
       textOut(L("sc-fly"),">-0.4");
+      const flyT0=tl.duration();
       tl.fromTo(proxy,{p:0},{p:1,duration:30,ease:"none",onUpdate:()=>{
         const p=proxy.p;
         flyGroup.position.z=-20+p*310;            // chain streams toward +z, past camera at z=32
@@ -926,6 +934,7 @@
         if(best!==-1){ op=clamp01(1-(bestD-4)/22); if(best!==cur){cur=best;const f=FLY[best];fi.textContent=best===0?"":("Planet "+String(best).padStart(2,"0"));fn.textContent=f.name;fm.textContent=f.meta;} }
         fl.style.opacity=String(op);
       }});
+      flyWin=[flyT0,tl.duration()];                 // label only allowed during this window
       tl.set(fl,{opacity:0});                       // guarded: force-hidden after the scene
       tl.set(flyGroup,{visible:false});
       tl.set(camera.position,{x:0,y:0,z:26});
@@ -982,6 +991,7 @@
       textIn(L("sc-uni"),"<0.2");
       tl.to({},{duration:1.5});
       textOut(L("sc-uni"),">-0.4");
+      const uniT0=tl.duration();
       tl.fromTo(proxy,{p:0},{p:1,duration:20,ease:"power1.inOut",onUpdate:()=>{
         const p=proxy.p; camera.position.set(0,0,6*Math.pow(230,p));
         const idx=Math.min(tiers.length-1,Math.floor(p*tiers.length));
@@ -992,6 +1002,7 @@
         if(p>0.9){op=Math.min(op,Math.max(0,1-(p-0.9)/0.1)); end.style.opacity=String(clamp01((p-0.9)/0.08));} else end.style.opacity="0";
         ul.style.opacity=String(op);
       }});
+      uniWin=[uniT0,tl.duration()];                  // label only allowed during this window
       tl.set(ul,{opacity:0});                        // guarded: force-hidden after the scene
       tl.to(end,{opacity:1,duration:1});
       tl.to({},{duration:2.5});
