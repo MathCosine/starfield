@@ -370,6 +370,7 @@
       };
     }
     function makeCanvas(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;return c;}
+    function clampN(v,a,b){return v<a?a:(v>b?b:v);}
 
     let _renderer;
     function texFromCanvas(cv,linear){
@@ -412,21 +413,23 @@
           let e=cont.fbm(wx,wy,6,2.1,0.55);
           e += 0.18*cont.ridged(wx*1.6,wy*1.6,4)*0.5;
           e += 0.08*det.fbm(wx*3,wy*3,4);
-          const sea=0.5;
+          const sea=0.54;                                // ~70% ocean coverage
           let r,g,b,height;
           if(e>sea){
             const land=(e-sea)/(1-sea);                  // 0..1
-            const dry=0.5+0.5*det.fbm(u*6+10,v*6,3);
-            // greens -> tan -> rock by elevation, drier inland
-            r=58+land*120+dry*38;
-            g=92+land*70-dry*26;
-            b=52+land*26;
-            if(land>0.55){ const m=(land-0.55)/0.45; r+=(150-r)*m; g+=(132-g)*m; b+=(110-b)*m; } // mountains
-            if(polar>0.6){ const s=(polar-0.6)/0.4; r+=(236-r)*s; g+=(240-g)*s; b+=(244-b)*s; }    // snow line
+            // band dryness by latitude: green temperate bands, tan deserts near ±25°
+            const latDesert=Math.exp(-Math.pow((polar-0.28)/0.16,2));     // hot/dry belt
+            let dry=clampN(0.32+0.5*det.fbm(u*6+10,v*6,3)+latDesert*0.45-(1-polar)*0.0,0,1);
+            // wet lowland -> deep green; dry -> tan; (red rises with dryness, green falls)
+            r=34+dry*102+land*36;
+            g=98+land*46-dry*34;
+            b=44+land*8;
+            if(land>0.6){ const m=(land-0.6)/0.4; r+=(122-r)*m; g+=(102-g)*m; b+=(86-b)*m; }       // bare rock highlands
+            if(polar>0.62){ const s=(polar-0.62)/0.38; r+=(236-r)*s; g+=(240-g)*s; b+=(244-b)*s; } // snow line
             height=0.5+land*0.5;
           } else {
-            const depth=e/sea;                            // shallow near coast
-            r=6+depth*16; g=22+depth*54; b=58+depth*96;
+            const depth=e/sea;                            // 0 deep -> 1 near coast
+            r=5+depth*22; g=26+depth*72; b=58+depth*116;  // deep navy -> bright coastal blue
             height=0.46+depth*0.04;                       // near-flat oceans
           }
           if(polar>0.9){ const s=(polar-0.9)/0.1; r+=(246-r)*s; g+=(249-g)*s; b+=(252-b)*s; height=0.62; }
@@ -906,6 +909,7 @@
       let cur=-1; const proxy={p:0};
       tl.set(camera.position,{x:0,y:0,z:32});
       tl.set(flyGroup,{visible:true});
+      tl.set(fl,{opacity:0});                       // guarded: reset on scrub-in
       textIn(L("sc-fly"),"<0.2");
       tl.to({},{duration:2});
       textOut(L("sc-fly"),">-0.4");
@@ -917,9 +921,12 @@
         // nearest planet just in front of camera (worldZ slightly < camera.z)
         let best=-1,bestD=1e9;
         for(let i=0;i<FLY.length;i++){const wz=FLY[i].z+flyGroup.position.z;const d=Math.abs(wz-(camera.position.z-12));if(wz<camera.position.z+4&&d<bestD){bestD=d;best=i;}}
-        if(best!==-1&&best!==cur){cur=best;const f=FLY[best];fi.textContent=best===0?"":("Planet "+String(best).padStart(2,"0"));fn.textContent=f.name;fm.textContent=f.meta;gsap.fromTo(fl,{opacity:0,y:18},{opacity:1,y:0,duration:0.7,ease:"power2.out"});}
+        // deterministic opacity from how centred the nearest planet is (scrub-safe)
+        let op=0;
+        if(best!==-1){ op=clamp01(1-(bestD-4)/22); if(best!==cur){cur=best;const f=FLY[best];fi.textContent=best===0?"":("Planet "+String(best).padStart(2,"0"));fn.textContent=f.name;fm.textContent=f.meta;} }
+        fl.style.opacity=String(op);
       }});
-      tl.to(fl,{opacity:0,duration:0.8});
+      tl.set(fl,{opacity:0});                       // guarded: force-hidden after the scene
       tl.set(flyGroup,{visible:false});
       tl.set(camera.position,{x:0,y:0,z:26});
     })();
@@ -971,15 +978,21 @@
       ];
       let cur=-1; const proxy={p:0};
       tl.set(uniGroup,{visible:true});
+      tl.set(ul,{opacity:0});                       // guarded: reset on scrub-in
       textIn(L("sc-uni"),"<0.2");
       tl.to({},{duration:1.5});
       textOut(L("sc-uni"),">-0.4");
       tl.fromTo(proxy,{p:0},{p:1,duration:20,ease:"power1.inOut",onUpdate:()=>{
         const p=proxy.p; camera.position.set(0,0,6*Math.pow(230,p));
         const idx=Math.min(tiers.length-1,Math.floor(p*tiers.length));
-        if(idx!==cur){cur=idx;const ti=tiers[idx];ut.textContent=ti.t;un.textContent=ti.n;us.textContent=ti.s;gsap.fromTo(ul,{opacity:0,y:16},{opacity:1,y:0,duration:0.8,ease:"power2.out"});}
-        if(p>0.9){ul.style.opacity=String(Math.max(0,1-(p-0.9)/0.1));end.style.opacity=String(clamp01((p-0.9)/0.08));} else end.style.opacity="0";
+        if(idx!==cur){cur=idx;const ti=tiers[idx];ut.textContent=ti.t;un.textContent=ti.n;us.textContent=ti.s;}
+        // deterministic opacity: fade each tier in at its boundary, fade label out at the very end
+        const local=(p*tiers.length)-idx;             // 0..1 within current tier
+        let op=clamp01(local/0.12);
+        if(p>0.9){op=Math.min(op,Math.max(0,1-(p-0.9)/0.1)); end.style.opacity=String(clamp01((p-0.9)/0.08));} else end.style.opacity="0";
+        ul.style.opacity=String(op);
       }});
+      tl.set(ul,{opacity:0});                        // guarded: force-hidden after the scene
       tl.to(end,{opacity:1,duration:1});
       tl.to({},{duration:2.5});
       tl.to(end,{opacity:0,duration:1.2});
