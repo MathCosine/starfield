@@ -2,1852 +2,1105 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no" />
 <title>The Universe — A Journey Through Scale, Time, and Wonder</title>
-<meta name="description" content="A scrollytelling journey through the cosmos — from Earth to the observable universe." />
+<meta name="description" content="An auto-playing cinematic journey through the cosmos — from Earth to the observable universe." />
 
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@200;300;400;500&display=swap" rel="stylesheet" />
+<!-- Fraunces: characterful high-contrast old-style serif. Space Grotesk: designed geometric grotesque. -->
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,300;1,9..144,400&family=Space+Grotesk:wght@300;400;500&display=swap" rel="stylesheet" />
 
 <style>
-  /* ============================================================
-     RESET & BASE
-     ============================================================ */
-  *,
-  *::before,
-  *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  *,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
 
   :root {
     --white: #ffffff;
-    --off: #f0ede6;
-    --amber: #c8843a;
-    --dim: rgba(240, 237, 230, 0.55);
-    --faint: rgba(240, 237, 230, 0.32);
-    --serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
-    --sans: "Inter", system-ui, -apple-system, sans-serif;
+    --off: #f3efe7;
+    --amber: #d2914a;
+    --amber-deep: #b97631;
+    --dim: rgba(243, 239, 231, 0.6);
+    --faint: rgba(243, 239, 231, 0.34);
+    --serif: "Fraunces", Georgia, serif;
+    --sans: "Space Grotesk", system-ui, sans-serif;
   }
 
-  html { scroll-behavior: auto; }
-
   html, body {
+    height: 100%;
     background: #000;
     color: var(--off);
     font-family: var(--sans);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
-    overflow-x: hidden;
+    overflow: hidden;
   }
-
   body { cursor: default; }
+  ::selection { background: rgba(210, 145, 74, 0.32); color: #fff; }
 
-  ::selection { background: rgba(200, 132, 58, 0.30); color: #fff; }
-
-  /* ============================================================
-     THREE.JS CANVAS — persistent fixed background
-     ============================================================ */
-  #scene {
-    position: fixed;
-    inset: 0;
-    width: 100vw;
-    height: 100vh;
-    z-index: 0;
-    display: block;
-  }
-
-  /* subtle vignette over the whole scene for depth */
+  /* ---------- 3D scene ---------- */
+  #scene { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; display: block; }
   #vignette {
-    position: fixed;
-    inset: 0;
-    z-index: 1;
-    pointer-events: none;
-    background: radial-gradient(ellipse at center,
-      rgba(0,0,0,0) 45%,
-      rgba(0,0,0,0.35) 80%,
-      rgba(0,0,0,0.7) 100%);
+    position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,0) 42%, rgba(0,0,0,0.32) 78%, rgba(0,0,0,0.72) 100%);
+  }
+  /* subtle film grain to kill the "clean AI render" feel */
+  #grain {
+    position: fixed; inset: 0; z-index: 2; pointer-events: none; opacity: 0.05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    mix-blend-mode: overlay;
   }
 
-  /* ============================================================
-     STORY LAYER
-     ============================================================ */
-  #story {
-    position: relative;
-    z-index: 2;
-    width: 100%;
+  /* ---------- story overlays ---------- */
+  #stage { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
+  .scene { position: fixed; inset: 0; display: flex; align-items: center; padding: 0 9vw; }
+  .copy { position: relative; max-width: 540px; }
+  .copy.right  { margin-left: auto; text-align: right; }
+  .copy.center { margin: 0 auto; text-align: center; max-width: 860px; }
+  /* readability scrim — soft, blurred, no edges. keeps bright planets from eating the words */
+  .copy::before {
+    content: ""; position: absolute; inset: -40% -34%; z-index: -1;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,0.62) 0%, rgba(0,0,0,0.3) 45%, rgba(0,0,0,0) 72%);
+    filter: blur(8px);
   }
 
-  section {
-    position: relative;
-    width: 100%;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding: 0 8vw;
-  }
-
-  .pin-host { min-height: 100vh; }
-
-  /* text blocks sit directly over the void */
-  .copy { max-width: 540px; }
-  .copy.right { margin-left: auto; text-align: right; }
-  .copy.center { margin: 0 auto; text-align: center; }
-  .copy.wide { max-width: 720px; }
-
-  /* ---- Typography ---- */
   .eyebrow {
-    font-family: var(--sans);
-    font-weight: 400;
-    font-size: 0.72rem;
-    letter-spacing: 0.42em;
-    text-transform: uppercase;
-    color: var(--amber);
-    margin-bottom: 1.6rem;
-    opacity: 0.9;
+    font-family: var(--sans); font-weight: 400; font-size: 0.7rem;
+    letter-spacing: 0.46em; text-transform: uppercase; color: var(--amber);
+    margin-bottom: 1.7rem;
   }
-
-  h1 {
-    font-family: var(--serif);
-    font-weight: 400;
-    line-height: 0.92;
-    letter-spacing: -0.01em;
-    color: var(--white);
-  }
-
-  .mega {
-    font-size: clamp(3.4rem, 14vw, 13rem);
-    font-weight: 300;
-    line-height: 0.88;
-  }
-
+  h1 { font-family: var(--serif); font-weight: 300; color: var(--white); line-height: 0.9; letter-spacing: -0.015em; }
+  .mega { font-size: clamp(3.6rem, 13vw, 12rem); font-weight: 300; line-height: 0.86; }
+  .mega em { font-style: italic; font-weight: 300; }
   h2 {
-    font-family: var(--serif);
-    font-weight: 400;
-    font-size: clamp(2.6rem, 7vw, 6rem);
-    line-height: 0.98;
-    letter-spacing: -0.012em;
-    color: var(--white);
-    margin-bottom: 1.5rem;
+    font-family: var(--serif); font-weight: 300; font-size: clamp(2.8rem, 7vw, 6.2rem);
+    line-height: 0.96; letter-spacing: -0.018em; color: var(--white); margin-bottom: 1.6rem;
+    text-shadow: 0 2px 40px rgba(0,0,0,0.55);
   }
-
-  h3 {
-    font-family: var(--serif);
-    font-weight: 500;
-    font-size: clamp(1.5rem, 3vw, 2.4rem);
-    line-height: 1.1;
-    color: var(--off);
-    margin-bottom: 0.6rem;
-  }
-
+  h2 em { font-style: italic; font-weight: 300; color: var(--off); }
   .lede {
-    font-family: var(--serif);
-    font-style: italic;
-    font-weight: 300;
-    font-size: clamp(1.3rem, 2.4vw, 2rem);
-    line-height: 1.35;
-    color: var(--off);
+    font-family: var(--serif); font-style: italic; font-weight: 300;
+    font-size: clamp(1.4rem, 2.6vw, 2.2rem); line-height: 1.3; color: var(--off);
+    text-shadow: 0 2px 30px rgba(0,0,0,0.6);
   }
-
   p.body {
-    font-family: var(--sans);
-    font-weight: 300;
-    font-size: clamp(0.95rem, 1.05vw, 1.06rem);
-    line-height: 1.95;
-    color: var(--dim);
-    margin-top: 1.4rem;
-    max-width: 46ch;
+    font-family: var(--sans); font-weight: 300; font-size: clamp(0.96rem, 1.05vw, 1.08rem);
+    line-height: 1.95; color: var(--dim); margin-top: 1.4rem; max-width: 44ch;
+    text-shadow: 0 1px 22px rgba(0,0,0,0.7);
   }
-
   .copy.right p.body { margin-left: auto; }
   .copy.center p.body { margin-left: auto; margin-right: auto; }
-
-  .accent { color: var(--amber); font-style: normal; }
+  .accent { color: var(--amber); }
   .bright { color: var(--white); }
 
-  /* fact figures */
-  .figure {
-    font-family: var(--serif);
-    font-weight: 300;
-    font-size: clamp(2rem, 4.5vw, 4rem);
-    line-height: 1;
-    color: var(--white);
-    margin-top: 0.4rem;
-  }
-  .figure .unit {
-    font-family: var(--sans);
-    font-weight: 300;
-    font-size: 0.85rem;
-    letter-spacing: 0.32em;
-    text-transform: uppercase;
-    color: var(--faint);
-    display: block;
-    margin-top: 0.9rem;
-  }
+  .line { opacity: 0; will-change: transform, opacity; }
 
-  .factrow {
-    display: flex;
-    gap: clamp(2rem, 6vw, 6rem);
-    margin-top: 3rem;
-    flex-wrap: wrap;
-  }
+  /* floating labels for flythrough / universe */
+  .fly-label { position: fixed; z-index: 4; left: 9vw; top: 50%; transform: translateY(-50%); max-width: 420px; opacity: 0; pointer-events: none; }
+  .fly-label .idx { font-family: var(--sans); font-size: 0.64rem; letter-spacing: 0.42em; color: var(--amber); text-transform: uppercase; display: block; margin-bottom: 1rem; }
+  .fly-label .name { font-family: var(--serif); font-weight: 300; font-size: clamp(2.6rem, 6.5vw, 5.4rem); color: var(--white); line-height: 0.92; text-shadow: 0 2px 40px rgba(0,0,0,0.6); }
+  .fly-label .meta { font-family: var(--sans); font-weight: 300; font-size: 0.98rem; line-height: 1.8; color: var(--dim); margin-top: 1.1rem; max-width: 32ch; text-shadow: 0 1px 18px rgba(0,0,0,0.7); }
 
-  /* lines that fade up individually */
-  .line { will-change: transform, opacity; }
+  .uni-label { position: fixed; z-index: 4; left: 50%; top: 50%; transform: translate(-50%,-50%); text-align: center; opacity: 0; pointer-events: none; }
+  .uni-label .tier { font-family: var(--sans); font-size: 0.68rem; letter-spacing: 0.42em; text-transform: uppercase; color: var(--amber); margin-bottom: 1.2rem; }
+  .uni-label .name { font-family: var(--serif); font-weight: 300; font-size: clamp(2.6rem, 6.5vw, 5.6rem); color: var(--white); line-height: 1; text-shadow: 0 2px 50px rgba(0,0,0,0.7); }
+  .uni-label .span { font-family: var(--sans); font-weight: 300; font-size: 0.98rem; color: var(--dim); margin-top: 1.1rem; }
 
-  /* hero */
-  #hero .sub {
-    font-family: var(--serif);
-    font-style: italic;
-    font-weight: 300;
-    font-size: clamp(1.1rem, 2vw, 1.7rem);
-    color: var(--dim);
-    margin-top: 2rem;
-    letter-spacing: 0.02em;
-  }
-
-  /* scroll cue */
-  .cue {
-    position: absolute;
-    left: 50%;
-    bottom: 3.2rem;
-    transform: translateX(-50%);
-    font-family: var(--sans);
-    font-size: 0.62rem;
-    letter-spacing: 0.4em;
-    text-transform: uppercase;
-    color: var(--faint);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.9rem;
-  }
-  .cue .stem {
-    width: 1px; height: 52px;
-    background: linear-gradient(to bottom, rgba(240,237,230,0.5), rgba(240,237,230,0));
-    animation: cuePulse 2.6s ease-in-out infinite;
-    transform-origin: top;
-  }
-  @keyframes cuePulse {
-    0%, 100% { transform: scaleY(0.3); opacity: 0.3; }
-    50%      { transform: scaleY(1);   opacity: 0.9; }
-  }
-
-  /* scale section labels */
-  .scale-stage { position: relative; width: 100%; min-height: 100vh; }
-  .scale-caption {
-    position: absolute;
-    bottom: 10vh; left: 0; right: 0;
-    text-align: center;
-    pointer-events: none;
-  }
-
-  /* flythrough labels */
-  .fly-label {
-    position: fixed;
-    z-index: 3;
-    pointer-events: none;
-    opacity: 0;
-    left: 8vw;
-    top: 50%;
-    transform: translateY(-50%);
-    max-width: 420px;
-  }
-  .fly-label .name {
-    font-family: var(--serif);
-    font-size: clamp(2.4rem, 6vw, 5rem);
-    font-weight: 300;
-    color: var(--white);
-    line-height: 0.95;
-  }
-  .fly-label .meta {
-    font-family: var(--sans);
-    font-weight: 300;
-    font-size: 0.95rem;
-    line-height: 1.8;
-    color: var(--dim);
-    margin-top: 1.1rem;
-    max-width: 34ch;
-  }
-  .fly-label .idx {
-    font-family: var(--sans);
-    font-size: 0.65rem;
-    letter-spacing: 0.4em;
-    color: var(--amber);
-    text-transform: uppercase;
-    display: block;
-    margin-bottom: 1rem;
-  }
-
-  /* universe nested labels */
-  .scale-label {
-    position: fixed;
-    z-index: 3;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    text-align: center;
-    pointer-events: none;
-    opacity: 0;
-  }
-  .scale-label .tier {
-    font-family: var(--sans);
-    font-size: 0.7rem;
-    letter-spacing: 0.4em;
-    text-transform: uppercase;
-    color: var(--amber);
-    margin-bottom: 1.2rem;
-  }
-  .scale-label .name {
-    font-family: var(--serif);
-    font-weight: 300;
-    font-size: clamp(2.4rem, 6vw, 5.5rem);
-    color: var(--white);
-    line-height: 1;
-  }
-  .scale-label .span {
-    font-family: var(--sans);
-    font-weight: 300;
-    font-size: 0.95rem;
-    color: var(--dim);
-    margin-top: 1.1rem;
-    letter-spacing: 0.05em;
-  }
-
-  /* closing */
-  #closing h1 { color: var(--white); }
-  #closing .copy { margin-top: -4vh; }
-
-  /* progress hairline */
-  #progress {
-    position: fixed;
-    top: 0; left: 0;
-    height: 1px;
-    width: 0%;
-    background: linear-gradient(to right, rgba(200,132,58,0.0), var(--amber));
-    z-index: 50;
-    pointer-events: none;
-  }
-
-  /* tiny persistent chapter marker (typography only, no chrome) */
+  /* ---------- chapter marker ---------- */
   #chapter {
-    position: fixed;
-    top: 2.4rem; right: 8vw;
-    z-index: 40;
-    font-family: var(--sans);
-    font-size: 0.6rem;
-    letter-spacing: 0.38em;
-    text-transform: uppercase;
-    color: var(--faint);
-    pointer-events: none;
-    text-align: right;
-    transition: opacity 0.6s ease;
+    position: fixed; top: 2.6rem; right: 9vw; z-index: 6;
+    font-family: var(--sans); font-size: 0.6rem; letter-spacing: 0.4em; text-transform: uppercase;
+    color: var(--faint); text-align: right; pointer-events: none; transition: opacity 0.6s ease;
   }
   #chapter b { color: var(--amber); font-weight: 500; }
 
-  /* loader */
-  #loader {
-    position: fixed; inset: 0; z-index: 100;
-    background: #000;
-    display: flex; align-items: center; justify-content: center;
-    flex-direction: column;
-    transition: opacity 1.1s ease;
+  /* ---------- transport / scrubber ---------- */
+  #transport {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 8;
+    display: flex; align-items: center; gap: 1.4rem; padding: 1.5rem 9vw 1.7rem;
+    transition: opacity 0.5s ease, transform 0.5s ease;
   }
-  #loader .lt {
-    font-family: var(--serif);
-    font-weight: 300;
-    font-size: 1.4rem;
-    letter-spacing: 0.12em;
-    color: var(--off);
-    opacity: 0.85;
-  }
-  #loader .bar {
-    margin-top: 1.6rem;
-    width: 180px; height: 1px;
-    background: rgba(240,237,230,0.15);
-    overflow: hidden;
-  }
-  #loader .bar i {
-    display: block; height: 100%; width: 0%;
-    background: var(--amber);
-    transition: width 0.4s ease;
-  }
-  #loader.gone { opacity: 0; pointer-events: none; }
+  #transport.idle { opacity: 0; transform: translateY(8px); }
+  .pp { font-family: var(--sans); font-size: 0.66rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--off); cursor: pointer; user-select: none; min-width: 4.2rem; opacity: 0.85; transition: color .25s; }
+  .pp:hover { color: var(--amber); }
+  #track { position: relative; flex: 1; height: 26px; display: flex; align-items: center; cursor: pointer; }
+  #track .rail { position: absolute; left: 0; right: 0; height: 1px; background: rgba(243,239,231,0.18); }
+  #fill { position: absolute; left: 0; height: 1px; width: 0%; background: linear-gradient(to right, rgba(210,145,74,0.5), var(--amber)); }
+  #head { position: absolute; left: 0%; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); margin-left: -3.5px; box-shadow: 0 0 12px rgba(210,145,74,0.8); }
+  #tcode { font-family: var(--sans); font-size: 0.66rem; letter-spacing: 0.14em; color: var(--faint); min-width: 5.4rem; text-align: right; font-variant-numeric: tabular-nums; }
 
-  /* reduced motion */
-  @media (prefers-reduced-motion: reduce) {
-    .cue .stem { animation: none; }
+  /* ---------- start screen ---------- */
+  #start {
+    position: fixed; inset: 0; z-index: 20; background: #000;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 2rem; transition: opacity 1.1s ease;
   }
+  #start.gone { opacity: 0; pointer-events: none; }
+  #start .kicker { font-family: var(--sans); font-size: 0.68rem; letter-spacing: 0.5em; text-transform: uppercase; color: var(--amber); margin-bottom: 2.4rem; opacity: 0; }
+  #start .title { font-family: var(--serif); font-weight: 300; font-size: clamp(3rem, 11vw, 9rem); line-height: 0.9; color: var(--white); letter-spacing: -0.02em; opacity: 0; }
+  #start .title em { font-style: italic; }
+  #start .sub { font-family: var(--serif); font-style: italic; font-weight: 300; font-size: clamp(1.1rem, 2vw, 1.6rem); color: var(--dim); margin-top: 1.8rem; opacity: 0; }
+  #playBtn { margin-top: 3.4rem; display: flex; flex-direction: column; align-items: center; gap: 1rem; cursor: pointer; opacity: 0; }
+  #playBtn .ring { width: 76px; height: 76px; border: 1px solid rgba(243,239,231,0.35); border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: border-color .4s ease, transform .4s ease, background .4s ease; }
+  #playBtn:hover .ring { border-color: var(--amber); transform: scale(1.06); background: rgba(210,145,74,0.08); }
+  #playBtn .ring svg { width: 22px; height: 22px; margin-left: 4px; }
+  #playBtn .ring svg path { fill: var(--off); transition: fill .4s ease; }
+  #playBtn:hover .ring svg path { fill: var(--amber); }
+  #playBtn .label { font-family: var(--sans); font-size: 0.64rem; letter-spacing: 0.42em; text-transform: uppercase; color: var(--faint); }
+  #loadline { position: absolute; bottom: 3rem; font-family: var(--sans); font-size: 0.62rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--faint); }
+  #loadline .bar { display: inline-block; width: 120px; height: 1px; background: rgba(243,239,231,0.16); vertical-align: middle; margin-left: 0.9rem; position: relative; }
+  #loadline .bar i { position: absolute; left: 0; top: 0; height: 100%; width: 0%; background: var(--amber); transition: width .3s ease; }
+
+  /* end card */
+  #endcard { position: fixed; inset: 0; z-index: 7; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; }
+  #endcard .replay { pointer-events: auto; cursor: pointer; font-family: var(--sans); font-size: 0.66rem; letter-spacing: 0.42em; text-transform: uppercase; color: var(--faint); transition: color .3s; }
+  #endcard .replay:hover { color: var(--amber); }
 
   @media (max-width: 720px) {
-    section { padding: 0 7vw; }
+    .scene { padding: 0 7vw; }
     .copy.right { text-align: left; margin-left: 0; }
     .copy.right p.body { margin-left: 0; }
+    #transport { padding: 1.2rem 6vw 1.4rem; gap: 0.9rem; }
     .fly-label { left: 7vw; right: 7vw; }
   }
 </style>
 </head>
 <body>
 
-  <!-- ===================== LOADER ===================== -->
-  <div id="loader">
-    <div class="lt">Assembling the cosmos</div>
-    <div class="bar"><i></i></div>
-  </div>
-
-  <!-- ===================== 3D SCENE ===================== -->
   <canvas id="scene"></canvas>
   <div id="vignette"></div>
-  <div id="progress"></div>
-  <div id="chapter"></div>
+  <div id="grain"></div>
 
-  <!-- floating labels rendered above scene -->
+  <!-- floating labels -->
   <div class="fly-label" id="flyLabel">
     <span class="idx" id="flyIdx"></span>
     <div class="name" id="flyName"></div>
     <div class="meta" id="flyMeta"></div>
   </div>
-
-  <div class="scale-label" id="uniLabel">
+  <div class="uni-label" id="uniLabel">
     <div class="tier" id="uniTier"></div>
     <div class="name" id="uniName"></div>
     <div class="span" id="uniSpan"></div>
   </div>
 
-  <!-- ===================== STORY ===================== -->
-  <main id="story">
+  <div id="chapter"></div>
 
-    <!-- 1. HERO -->
-    <section id="hero">
+  <!-- story overlays -->
+  <div id="stage">
+
+    <div class="scene" id="sc-hero">
       <div class="copy center">
-        <h1 class="mega line">THE<br>UNIVERSE</h1>
-        <div class="sub line">A journey through scale, time, and wonder.</div>
+        <h1 class="mega line">THE<br><em>UNIVERSE</em></h1>
+        <div class="lede line" style="margin-top:2rem;">A journey through scale, time, and wonder.</div>
       </div>
-      <div class="cue line"><span>Scroll</span><span class="stem"></span></div>
-    </section>
+    </div>
 
-    <!-- 2. OUR PLACE -->
-    <section id="place" class="pin-host" data-body="earth">
+    <div class="scene" id="sc-earth">
       <div class="copy">
         <div class="eyebrow line">I — Our Place</div>
-        <h2 class="line">You are<br>here.</h2>
-        <p class="body line">A planet of <span class="bright">12,742&nbsp;kilometres</span> across, the
-          third stone from an ordinary star — adrift in the dark at some
-          <span class="bright">150 million kilometres</span> from the Sun. Light itself,
-          the fastest thing there is, needs <span class="accent">eight minutes and twenty seconds</span>
-          to reach us.</p>
-        <p class="body line">Everyone you have ever known has lived their entire life on this single
-          pale speck. It is, so far as we know, the only world that wonders about itself.</p>
+        <h2 class="line">You are <em>here.</em></h2>
+        <p class="body line">A planet just <span class="bright">12,742 kilometres</span> across — the
+          third stone from an ordinary star, adrift in the dark some
+          <span class="bright">150 million kilometres</span> from the Sun. Light itself, the
+          fastest thing there is, takes <span class="accent">eight minutes and twenty seconds</span> to reach us.</p>
+        <p class="body line">Everyone you have ever known has lived their whole life on this single speck.
+          It is, so far as we know, the only world that wonders about itself.</p>
       </div>
-    </section>
+    </div>
 
-    <!-- 3. THE MOON -->
-    <section id="moon" class="pin-host" data-body="moon">
+    <div class="scene" id="sc-moon">
       <div class="copy right">
         <div class="eyebrow line">II — The Moon</div>
-        <h2 class="line">Our quiet<br>companion.</h2>
-        <p class="body line">It hangs <span class="bright">384,400&nbsp;kilometres</span> away —
-          far enough that if you could drive there at highway speed, it would take
-          you a little over <span class="accent">five months</span> without ever stopping.</p>
-        <p class="body line">The Moon is <span class="bright">tidally locked</span>: it turns
-          once for every orbit, so it forever shows us the same face. Its gentle pull
-          lifts the oceans into the rhythm of the tides, and slowly, it is drifting
-          away — about 3.8 centimetres every year.</p>
+        <h2 class="line">Our quiet <em>companion.</em></h2>
+        <p class="body line">It hangs <span class="bright">384,400 kilometres</span> away — far enough that
+          if you could drive there at highway speed, the trip would take a little over
+          <span class="accent">five months</span> without ever stopping.</p>
+        <p class="body line">The Moon is <span class="bright">tidally locked</span>: it turns once for every
+          orbit, forever showing us the same face. Its pull lifts the oceans into the tides — and
+          slowly, it is drifting away, about 3.8 centimetres each year.</p>
       </div>
-    </section>
+    </div>
 
-    <!-- 4. THE SUN -->
-    <section id="sun" class="pin-host" data-body="sun">
+    <div class="scene" id="sc-sun">
       <div class="copy">
         <div class="eyebrow line">III — The Sun</div>
-        <h2 class="line">The engine<br>of it all.</h2>
-        <p class="body line">A sphere of incandescent plasma so vast that
-          <span class="bright">1.3&nbsp;million Earths</span> could fit inside it. Its surface
-          burns at <span class="accent">5,500&nbsp;°C</span>; its core reaches fifteen million.</p>
-        <p class="body line">Every second it converts <span class="bright">four million tonnes</span>
-          of itself into pure light, and breathes a million-mile-an-hour solar wind out
-          across the planets. It holds <span class="bright">99.8%</span> of all the mass in
-          the solar system. Everything else — every world, every moon — is a rounding error.</p>
+        <h2 class="line">The engine <em>of it all.</em></h2>
+        <p class="body line">A sphere of incandescent plasma so vast that <span class="bright">1.3 million Earths</span>
+          could fit inside it. Its surface burns at <span class="accent">5,500&nbsp;°C</span>; its core, fifteen million.</p>
+        <p class="body line">Every second it turns <span class="bright">four million tonnes</span> of itself into pure
+          light and breathes a million-mile-an-hour wind across the planets. It holds
+          <span class="bright">99.8%</span> of all the mass in the solar system. Everything else is a rounding error.</p>
       </div>
-    </section>
+    </div>
 
-    <!-- 5. SCALE -->
-    <section id="scale" class="pin-host">
-      <div class="scale-stage">
-        <div class="copy center" style="position:absolute; top:14vh; left:50%; transform:translateX(-50%); width:90vw;">
-          <div class="eyebrow line">IV — A Question of Scale</div>
-          <h2 class="line">We are very<br>small.</h2>
-        </div>
-        <div class="scale-caption">
-          <p class="lede line" id="scaleCaption">The rocky worlds, gathered together…</p>
-        </div>
+    <div class="scene" id="sc-scale">
+      <div class="copy center" style="position:absolute; top:13vh; left:50%; transform:translateX(-50%); width:90vw;">
+        <div class="eyebrow line">IV — A Question of Scale</div>
+        <h2 class="line">We are very <em>small.</em></h2>
       </div>
-    </section>
+      <div class="copy center" style="position:absolute; bottom:12vh; left:50%; transform:translateX(-50%);">
+        <p class="lede" id="scaleCaption" style="opacity:0;">The rocky worlds, gathered to the same scale…</p>
+      </div>
+    </div>
 
-    <!-- 6. SOLAR SYSTEM FLYTHROUGH -->
-    <section id="fly" class="pin-host">
+    <div class="scene" id="sc-fly">
       <div class="copy center" style="position:absolute; top:12vh; left:50%; transform:translateX(-50%);">
         <div class="eyebrow line">V — The Solar System</div>
-        <h2 class="line">A flight<br>outward.</h2>
+        <h2 class="line">A flight <em>outward.</em></h2>
       </div>
-    </section>
+    </div>
 
-    <!-- 7. MARS -->
-    <section id="mars" class="pin-host" data-body="mars">
+    <div class="scene" id="sc-mars">
       <div class="copy">
         <div class="eyebrow line">VI — Mars</div>
-        <h2 class="line">The red<br>frontier.</h2>
+        <h2 class="line">The red <em>frontier.</em></h2>
         <p class="body line">A cold desert world, rusted by iron oxide. It wears the
-          <span class="bright">tallest mountain in the solar system</span> — Olympus Mons,
-          an extinct volcano <span class="accent">three times the height of Everest</span> and as
-          wide as France.</p>
-        <p class="body line">A wound called <span class="bright">Valles Marineris</span> slashes
-          4,000&nbsp;kilometres across its face — deep enough to swallow the Grand Canyon many
-          times over. Two tiny, captured moons, <span class="bright">Phobos</span> and
-          <span class="bright">Deimos</span>, tumble overhead. Within our lifetimes, the first
-          human footprints may press into its red dust.</p>
+          <span class="bright">tallest mountain in the solar system</span> — Olympus Mons, an extinct volcano
+          <span class="accent">three times the height of Everest</span> and as wide as France.</p>
+        <p class="body line">A wound called <span class="bright">Valles Marineris</span> slashes 4,000 kilometres
+          across its face. Two tiny captured moons, <span class="bright">Phobos</span> and
+          <span class="bright">Deimos</span>, tumble overhead. Within our lifetimes, the first footprints
+          may press into its red dust.</p>
       </div>
-    </section>
+    </div>
 
-    <!-- 8. DEEP SPACE / NEBULA -->
-    <section id="deep" class="pin-host" data-body="nebula">
-      <div class="copy center wide">
+    <div class="scene" id="sc-deep">
+      <div class="copy center">
         <div class="eyebrow line">VII — Deep Space</div>
-        <h2 class="line">Beyond the<br>last planet.</h2>
+        <h2 class="line">Beyond the <em>last planet.</em></h2>
         <p class="body line" style="margin-left:auto;margin-right:auto;">We leave the Sun behind and fall into the
           galaxy. The <span class="bright">Milky Way</span> is a spiral of
-          <span class="accent">200 to 400 billion stars</span>, stretching
-          <span class="bright">100,000 light-years</span> from edge to edge. Our entire solar
-          system is a single mote on one of its outer arms, taking 230 million years to
-          circle the centre just once.</p>
+          <span class="accent">200 to 400 billion stars</span>, stretching <span class="bright">100,000
+          light-years</span> across. Our entire solar system is a single mote on one outer arm, taking 230
+          million years to circle the centre just once.</p>
       </div>
-    </section>
+    </div>
 
-    <!-- 9. BLACK HOLES -->
-    <section id="hole" class="pin-host" data-body="blackhole">
+    <div class="scene" id="sc-hole">
       <div class="copy right">
         <div class="eyebrow line">VIII — Black Holes</div>
-        <h2 class="line">Where light<br>cannot return.</h2>
-        <p class="body line">At the heart of our galaxy lies <span class="bright">Sagittarius&nbsp;A*</span> —
-          a supermassive black hole four million times the mass of the Sun. Cross its
+        <h2 class="line">Where light <em>cannot return.</em></h2>
+        <p class="body line">At the heart of our galaxy lies <span class="bright">Sagittarius&nbsp;A*</span> — a
+          supermassive black hole four million times the mass of the Sun. Cross its
           <span class="bright">event horizon</span> and no force in the universe can carry you back out.</p>
-        <p class="body line">Fall in feet-first and the difference in gravity would stretch you into a
-          thread — <span class="accent">spaghettification</span>. And to a distant watcher, you would
-          never quite arrive: near the horizon, <span class="bright">time itself slows to a stop</span>.</p>
+        <p class="body line">Fall in feet-first and gravity would stretch you into a thread —
+          <span class="accent">spaghettification</span>. And to a distant watcher you would never quite arrive:
+          near the horizon, <span class="bright">time itself slows to a stop</span>.</p>
       </div>
-    </section>
+    </div>
 
-    <!-- 10. OBSERVABLE UNIVERSE -->
-    <section id="universe" class="pin-host">
+    <div class="scene" id="sc-uni">
       <div class="copy center" style="position:absolute; top:12vh; left:50%; transform:translateX(-50%);">
         <div class="eyebrow line">IX — The Observable Universe</div>
-        <h2 class="line">Zoom out.</h2>
+        <h2 class="line">Zoom <em>out.</em></h2>
       </div>
-      <div class="copy center" id="universeEnd" style="position:absolute; bottom:16vh; left:50%; transform:translateX(-50%); opacity:0;">
-        <p class="lede">And yet, here you are.</p>
+      <div class="copy center" id="uniEnd" style="position:absolute; bottom:16vh; left:50%; transform:translateX(-50%); opacity:0;">
+        <p class="lede">And yet — here you are.</p>
       </div>
-    </section>
+    </div>
 
-    <!-- 11. CLOSING -->
-    <section id="closing" class="pin-host" data-body="earthFar">
+    <div class="scene" id="sc-closing">
       <div class="copy center">
-        <h1 class="mega line">Look up.</h1>
+        <h1 class="mega line">Look <em>up.</em></h1>
       </div>
-    </section>
+    </div>
 
-  </main>
+  </div>
 
-  <!-- ===================== LIBRARIES ===================== -->
+  <!-- transport -->
+  <div id="transport" class="idle">
+    <div class="pp" id="pp">Pause</div>
+    <div id="track"><div class="rail"></div><div id="fill"></div><div id="head"></div></div>
+    <div id="tcode"><span id="tnow">0:00</span> / <span id="ttot">0:00</span></div>
+  </div>
+
+  <!-- end card -->
+  <div id="endcard"><div class="replay" id="replay">↺ &nbsp; Watch again</div></div>
+
+  <!-- start screen -->
+  <div id="start">
+    <div class="kicker" id="sKicker">An astronomical journey</div>
+    <div class="title" id="sTitle">THE&nbsp;<em>UNIVERSE</em></div>
+    <div class="sub" id="sSub">A journey through scale, time, and wonder.</div>
+    <div id="playBtn">
+      <div class="ring"><svg viewBox="0 0 24 24"><path d="M6 4 L20 12 L6 20 Z"/></svg></div>
+      <div class="label">Begin</div>
+    </div>
+    <div id="loadline">Assembling the cosmos<span class="bar"><i></i></span></div>
+  </div>
+
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 
   <script>
   /* ============================================================================
-     THE UNIVERSE — scrollytelling engine
-     Pure Three.js + GSAP/ScrollTrigger. Single persistent scene; bodies are
-     created once and revealed per-section. All textures are procedural.
+     THE UNIVERSE — auto-playing cinematic (click to begin, scrubbable timeline)
+     Pure Three.js + GSAP. One persistent scene; a single master timeline drives
+     all choreography. Camera always looks at the origin, so seeking is exact and
+     smooth. All planet maps + shaders are procedural.
      ============================================================================ */
   (function () {
     "use strict";
 
-    const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    /* ----------------------------------------------------------------------
-       0. Value-noise / fBm helpers for procedural canvas textures
-       ---------------------------------------------------------------------- */
-    function makeRNG(seed) {
-      let s = seed >>> 0;
-      return function () {
-        s = (s * 1664525 + 1013904223) >>> 0;
-        return s / 4294967296;
+    /* ---------- value-noise / fBm ---------- */
+    function makeRNG(seed){ let s=seed>>>0; return function(){ s=(s*1664525+1013904223)>>>0; return s/4294967296; }; }
+    function NoiseField(seed){
+      const rng=makeRNG(seed), SIZE=256, perm=new Uint8Array(SIZE*2), grad=new Float32Array(SIZE);
+      for(let i=0;i<SIZE;i++){perm[i]=i;grad[i]=rng();}
+      for(let i=SIZE-1;i>0;i--){const j=(rng()*(i+1))|0;const t=perm[i];perm[i]=perm[j];perm[j]=t;}
+      for(let i=0;i<SIZE;i++)perm[i+SIZE]=perm[i];
+      const fade=t=>t*t*t*(t*(t*6-15)+10), lerp=(a,b,t)=>a+(b-a)*t;
+      function vn(x,y){
+        const xi=Math.floor(x)&255,yi=Math.floor(y)&255,xf=x-Math.floor(x),yf=y-Math.floor(y);
+        const u=fade(xf),v=fade(yf);
+        const aa=grad[perm[perm[xi]+yi]],ba=grad[perm[perm[xi+1]+yi]],
+              ab=grad[perm[perm[xi]+yi+1]],bb=grad[perm[perm[xi+1]+yi+1]];
+        return lerp(lerp(aa,ba,u),lerp(ab,bb,u),v);
+      }
+      this.fbm=function(x,y,oct,lac,gain){
+        oct=oct||5;lac=lac||2.0;gain=gain||0.5;
+        let amp=0.5,freq=1,sum=0,norm=0;
+        for(let i=0;i<oct;i++){sum+=amp*vn(x*freq,y*freq);norm+=amp;amp*=gain;freq*=lac;}
+        return sum/norm;
+      };
+      // ridged variant for mountainous coastlines
+      this.ridged=function(x,y,oct){
+        oct=oct||5; let amp=0.5,freq=1,sum=0,norm=0;
+        for(let i=0;i<oct;i++){ let n=Math.abs(vn(x*freq,y*freq)*2-1); n=1-n; n*=n; sum+=amp*n; norm+=amp; amp*=0.5; freq*=2; }
+        return sum/norm;
       };
     }
+    function makeCanvas(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;return c;}
 
-    // hashed gradient value noise on the fly (deterministic per seed)
-    function NoiseField(seed) {
-      const rng = makeRNG(seed);
-      const SIZE = 256;
-      const perm = new Uint8Array(SIZE * 2);
-      const grad = new Float32Array(SIZE);
-      for (let i = 0; i < SIZE; i++) { perm[i] = i; grad[i] = rng(); }
-      for (let i = SIZE - 1; i > 0; i--) {
-        const j = (rng() * (i + 1)) | 0;
-        const t = perm[i]; perm[i] = perm[j]; perm[j] = t;
-      }
-      for (let i = 0; i < SIZE; i++) perm[i + SIZE] = perm[i];
-      const fade = t => t * t * t * (t * (t * 6 - 15) + 10);
-      const lerp = (a, b, t) => a + (b - a) * t;
-      function vnoise(x, y) {
-        const xi = Math.floor(x) & 255, yi = Math.floor(y) & 255;
-        const xf = x - Math.floor(x), yf = y - Math.floor(y);
-        const u = fade(xf), v = fade(yf);
-        const aa = grad[perm[perm[xi] + yi]];
-        const ba = grad[perm[perm[xi + 1] + yi]];
-        const ab = grad[perm[perm[xi] + yi + 1]];
-        const bb = grad[perm[perm[xi + 1] + yi + 1]];
-        return lerp(lerp(aa, ba, u), lerp(ab, bb, u), v);
-      }
-      this.fbm = function (x, y, oct, lac, gain) {
-        oct = oct || 5; lac = lac || 2.0; gain = gain || 0.5;
-        let amp = 0.5, freq = 1, sum = 0, norm = 0;
-        for (let i = 0; i < oct; i++) {
-          sum += amp * vnoise(x * freq, y * freq);
-          norm += amp; amp *= gain; freq *= lac;
+    let _renderer;
+    function texFromCanvas(cv,linear){
+      const t=new THREE.CanvasTexture(cv);
+      t.wrapS=THREE.RepeatWrapping; t.wrapT=THREE.ClampToEdgeWrapping;
+      t.encoding=linear?THREE.LinearEncoding:THREE.sRGBEncoding;  // colour maps sRGB, normal maps linear
+      if(_renderer)t.anisotropy=_renderer.capabilities.getMaxAnisotropy();
+      t.needsUpdate=true; return t;
+    }
+    // derive a tangent-space normal map from a height array
+    function normalFromHeights(h,W,H,strength){
+      const cv=makeCanvas(W,H),ctx=cv.getContext("2d"),img=ctx.createImageData(W,H),d=img.data;
+      for(let y=0;y<H;y++){
+        const yu=Math.max(0,y-1),yd=Math.min(H-1,y+1);
+        for(let x=0;x<W;x++){
+          const xl=(x-1+W)%W,xr=(x+1)%W;
+          const dx=(h[y*W+xr]-h[y*W+xl])*strength;
+          const dy=(h[yd*W+x]-h[yu*W+x])*strength;
+          let nx=-dx,ny=-dy,nz=1; const len=Math.hypot(nx,ny,nz);
+          const i=(y*W+x)*4;
+          d[i]=(nx/len*0.5+0.5)*255; d[i+1]=(ny/len*0.5+0.5)*255; d[i+2]=(nz/len*0.5+0.5)*255; d[i+3]=255;
         }
-        return sum / norm;
-      };
+      }
+      ctx.putImageData(img,0,0); return texFromCanvas(cv,true);
     }
 
-    function makeCanvas(w, h) {
-      const c = document.createElement("canvas");
-      c.width = w; c.height = h;
-      return c;
-    }
-
-    /* ----------------------------------------------------------------------
-       1. Procedural planet textures (equirectangular, wrapped on a sphere)
-       ---------------------------------------------------------------------- */
-
-    // Earth: oceans, continents (fbm landmass mask), ice caps, soft clouds
-    function makeEarthTexture() {
-      const W = 1024, H = 512;
-      const cv = makeCanvas(W, H);
-      const ctx = cv.getContext("2d");
-      const img = ctx.createImageData(W, H);
-      const d = img.data;
-      const land = new NoiseField(7);
-      const detail = new NoiseField(31);
-      for (let y = 0; y < H; y++) {
-        const lat = (y / H) * 2 - 1;                 // -1..1
-        const latFade = Math.cos(lat * Math.PI / 2);  // poles -> 0
-        for (let x = 0; x < W; x++) {
-          const u = x / W * 6.0;
-          const v = y / H * 3.0;
-          let e = land.fbm(u, v, 6, 2.1, 0.55);
-          e += 0.12 * detail.fbm(u * 3, v * 3, 4);
-          const i = (y * W + x) * 4;
-          let r, g, b;
-          const polar = Math.abs(lat);
-          if (e > 0.52) {
-            // land — vary green/brown by elevation & latitude
-            const h = (e - 0.52) / 0.48;
-            const dryness = 0.5 + 0.5 * detail.fbm(u * 2 + 10, v * 2, 3);
-            r = 70 + h * 90 + dryness * 40;
-            g = 95 + h * 70 - dryness * 20;
-            b = 55 + h * 30;
-            if (polar > 0.62) { // tundra/snow toward poles
-              const s = (polar - 0.62) / 0.38;
-              r = r + (235 - r) * s; g = g + (238 - g) * s; b = b + (240 - b) * s;
-            }
+    /* ---------- EARTH maps ---------- */
+    function makeEarthMaps(){
+      const W=2048,H=1024;
+      const cv=makeCanvas(W,H),ctx=cv.getContext("2d"),img=ctx.createImageData(W,H),d=img.data;
+      const h=new Float32Array(W*H);
+      const cont=new NoiseField(7), warp=new NoiseField(19), det=new NoiseField(31), cloud=new NoiseField(53);
+      for(let y=0;y<H;y++){
+        const lat=(y/H)*2-1, polar=Math.abs(lat), latFade=Math.cos(lat*Math.PI/2);
+        for(let x=0;x<W;x++){
+          const u=x/W, v=y/H;
+          // domain-warp the continents so coastlines look organic, not blobby
+          const wx=u*5 + 0.25*warp.fbm(u*4,v*4,4);
+          const wy=v*5 + 0.25*warp.fbm(u*4+9,v*4,4);
+          let e=cont.fbm(wx,wy,6,2.1,0.55);
+          e += 0.18*cont.ridged(wx*1.6,wy*1.6,4)*0.5;
+          e += 0.08*det.fbm(wx*3,wy*3,4);
+          const sea=0.5;
+          let r,g,b,height;
+          if(e>sea){
+            const land=(e-sea)/(1-sea);                  // 0..1
+            const dry=0.5+0.5*det.fbm(u*6+10,v*6,3);
+            // greens -> tan -> rock by elevation, drier inland
+            r=58+land*120+dry*38;
+            g=92+land*70-dry*26;
+            b=52+land*26;
+            if(land>0.55){ const m=(land-0.55)/0.45; r+=(150-r)*m; g+=(132-g)*m; b+=(110-b)*m; } // mountains
+            if(polar>0.6){ const s=(polar-0.6)/0.4; r+=(236-r)*s; g+=(240-g)*s; b+=(244-b)*s; }    // snow line
+            height=0.5+land*0.5;
           } else {
-            // ocean — deepen with depth
-            const depth = e / 0.52;
-            r = 8 + depth * 18;
-            g = 26 + depth * 52;
-            b = 60 + depth * 90;
+            const depth=e/sea;                            // shallow near coast
+            r=6+depth*16; g=22+depth*54; b=58+depth*96;
+            height=0.46+depth*0.04;                       // near-flat oceans
           }
-          // ice caps
-          if (polar > 0.90) {
-            const s = (polar - 0.90) / 0.10;
-            r += (244 - r) * s; g += (247 - g) * s; b += (251 - b) * s;
-          }
-          // clouds (separate fbm, lat-faded), additive whitening
-          let cl = detail.fbm(u * 1.6 + 4, v * 1.6 + 9, 5, 2.0, 0.5);
-          cl = Math.max(0, cl - 0.52) * 2.2 * (0.4 + 0.6 * latFade);
-          cl = Math.min(1, cl);
-          r += (255 - r) * cl * 0.7;
-          g += (255 - g) * cl * 0.7;
-          b += (255 - b) * cl * 0.7;
-          d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255;
+          if(polar>0.9){ const s=(polar-0.9)/0.1; r+=(246-r)*s; g+=(249-g)*s; b+=(252-b)*s; height=0.62; }
+          // clouds (color only)
+          let cl=cloud.fbm(u*3+4,v*3+9,5,2.0,0.5);
+          cl=Math.max(0,cl-0.54)*2.4*(0.45+0.55*latFade); cl=Math.min(1,cl);
+          r+=(255-r)*cl*0.82; g+=(255-g)*cl*0.82; b+=(255-b)*cl*0.82;
+          const i=(y*W+x)*4; d[i]=r; d[i+1]=g; d[i+2]=b; d[i+3]=255;
+          h[y*W+x]=height;
         }
       }
-      ctx.putImageData(img, 0, 0);
-      return texFromCanvas(cv);
+      ctx.putImageData(img,0,0);
+      return { map:texFromCanvas(cv), normalMap:normalFromHeights(h,W,H,55) };
     }
 
-    // Moon: grey regolith + craters drawn as radial highlights/shadows
-    function makeMoonTexture() {
-      const W = 1024, H = 512;
-      const cv = makeCanvas(W, H);
-      const ctx = cv.getContext("2d");
-      const base = new NoiseField(99);
-      const img = ctx.createImageData(W, H);
-      const d = img.data;
-      for (let y = 0; y < H; y++) {
-        for (let x = 0; x < W; x++) {
-          const u = x / W * 8, v = y / H * 4;
-          let n = base.fbm(u, v, 6, 2.2, 0.55);
-          // dark maria patches
-          let m = base.fbm(u * 0.5 + 3, v * 0.5, 3);
-          let g = 120 + n * 90;
-          if (m < 0.42) g -= (0.42 - m) * 150;
-          g = Math.max(35, Math.min(225, g));
-          const i = (y * W + x) * 4;
-          d[i] = g; d[i + 1] = g * 0.98; d[i + 2] = g * 0.94; d[i + 3] = 255;
+    /* ---------- MOON maps (craters baked into a height canvas) ---------- */
+    function makeMoonMaps(){
+      const W=2048,H=1024;
+      const hcv=makeCanvas(W,H),hctx=hcv.getContext("2d");
+      const base=new NoiseField(99), maria=new NoiseField(123);
+      // base regolith height
+      const himg=hctx.createImageData(W,H),hd=himg.data;
+      for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+        const u=x/W*9,v=y/H*4.5;
+        let n=base.fbm(u,v,6,2.2,0.55);
+        let m=maria.fbm(u*0.5+3,v*0.5,3);
+        let val=0.5+n*0.4; if(m<0.42)val-=(0.42-m)*0.5;   // dark low maria
+        val=Math.max(0,Math.min(1,val));
+        const g=val*255,i=(y*W+x)*4; hd[i]=hd[i+1]=hd[i+2]=g; hd[i+3]=255;
+      }
+      hctx.putImageData(himg,0,0);
+      // stamp craters (shadowed bowl + bright rim) into the height canvas
+      const rng=makeRNG(2024);
+      for(let k=0;k<520;k++){
+        const cx=rng()*W, cy=rng()*H, r=2+rng()*rng()*60;
+        const bowl=hctx.createRadialGradient(cx,cy,r*0.05,cx,cy,r);
+        bowl.addColorStop(0,"rgba(0,0,0,0.55)"); bowl.addColorStop(0.72,"rgba(40,40,40,0.12)"); bowl.addColorStop(1,"rgba(0,0,0,0)");
+        hctx.fillStyle=bowl; hctx.beginPath(); hctx.arc(cx,cy,r,0,Math.PI*2); hctx.fill();
+        hctx.strokeStyle="rgba(255,255,255,0.22)"; hctx.lineWidth=Math.max(0.5,r*0.09);
+        hctx.beginPath(); hctx.arc(cx,cy,r*0.93,0,Math.PI*2); hctx.stroke();
+      }
+      // read back height + build colour (warm-grey ramp)
+      const back=hctx.getImageData(0,0,W,H).data;
+      const h=new Float32Array(W*H);
+      const ccv=makeCanvas(W,H),cctx=ccv.getContext("2d"),cimg=cctx.createImageData(W,H),cd=cimg.data;
+      for(let i=0;i<W*H;i++){
+        const v=back[i*4]/255; h[i]=v;
+        const g=70+v*150;
+        cd[i*4]=g; cd[i*4+1]=g*0.985; cd[i*4+2]=g*0.95; cd[i*4+3]=255;
+      }
+      cctx.putImageData(cimg,0,0);
+      return { map:texFromCanvas(ccv), normalMap:normalFromHeights(h,W,H,90) };
+    }
+
+    /* ---------- MARS maps (with canyon scratch) ---------- */
+    function makeMarsMaps(){
+      const W=2048,H=1024;
+      const base=new NoiseField(53), fine=new NoiseField(151), dark=new NoiseField(201);
+      const h=new Float32Array(W*H);
+      const cv=makeCanvas(W,H),ctx=cv.getContext("2d"),img=ctx.createImageData(W,H),d=img.data;
+      for(let y=0;y<H;y++){
+        const lat=(y/H)*2-1, polar=Math.abs(lat);
+        for(let x=0;x<W;x++){
+          const u=x/W*7,v=y/H*3.5;
+          let n=base.fbm(u,v,6,2.2,0.55)+0.16*fine.fbm(u*3,v*3,4);
+          let r=150+n*92, g=66+n*54, b=40+n*30;
+          let m=dark.fbm(u*0.6+5,v*0.6,3);
+          if(m<0.45){const s=(0.45-m)*1.6; r-=52*s; g-=30*s; b-=16*s;}
+          if(polar>0.85){const s=Math.min(1,(polar-0.85)/0.15); r+=(236-r)*s; g+=(238-g)*s; b+=(240-b)*s;}
+          const i=(y*W+x)*4; d[i]=r; d[i+1]=g; d[i+2]=b; d[i+3]=255;
+          h[y*W+x]=0.4+n*0.6;
         }
       }
-      ctx.putImageData(img, 0, 0);
-      // craters with rim light + interior shadow
-      const rng = makeRNG(2024);
-      const nC = 320;
-      for (let k = 0; k < nC; k++) {
-        const cx = rng() * W, cy = rng() * H;
-        const r = 3 + rng() * rng() * 46;
-        // shadow
-        const sh = ctx.createRadialGradient(cx, cy, r * 0.1, cx, cy, r);
-        sh.addColorStop(0, "rgba(15,15,18,0.55)");
-        sh.addColorStop(0.7, "rgba(40,40,44,0.18)");
-        sh.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.fillStyle = sh;
-        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
-        // bright rim (offset to fake lighting)
-        ctx.strokeStyle = "rgba(225,222,214,0.30)";
-        ctx.lineWidth = Math.max(0.6, r * 0.10);
-        ctx.beginPath(); ctx.arc(cx, cy, r * 0.92, 0, Math.PI * 2); ctx.stroke();
-      }
-      return texFromCanvas(cv);
+      // Valles-Marineris-like gash near equator
+      ctx.putImageData(img,0,0);
+      ctx.strokeStyle="rgba(60,28,16,0.5)"; ctx.lineWidth=12; ctx.lineCap="round";
+      ctx.beginPath(); ctx.moveTo(W*0.18,H*0.54);
+      ctx.bezierCurveTo(W*0.4,H*0.5,W*0.6,H*0.6,W*0.82,H*0.55); ctx.stroke();
+      // re-read to fold the gash into height a touch
+      const back=ctx.getImageData(0,0,W,H).data;
+      for(let i=0;i<W*H;i++){ if(back[i*4]<90) h[i]-=0.1; }
+      return { map:texFromCanvas(cv), normalMap:normalFromHeights(h,W,H,60) };
     }
 
-    // Mars: rusty palette, polar ice, canyon streaks
-    function makeMarsTexture() {
-      const W = 1024, H = 512;
-      const cv = makeCanvas(W, H);
-      const ctx = cv.getContext("2d");
-      const base = new NoiseField(53);
-      const fine = new NoiseField(151);
-      const img = ctx.createImageData(W, H);
-      const d = img.data;
-      for (let y = 0; y < H; y++) {
-        const lat = (y / H) * 2 - 1;
-        for (let x = 0; x < W; x++) {
-          const u = x / W * 7, v = y / H * 3.5;
-          let n = base.fbm(u, v, 6, 2.2, 0.55);
-          n += 0.15 * fine.fbm(u * 3, v * 3, 4);
-          let r = 150 + n * 95;
-          let g = 70 + n * 55;
-          let b = 42 + n * 30;
-          // darker basaltic regions
-          let m = base.fbm(u * 0.6 + 5, v * 0.6, 3);
-          if (m < 0.45) { const s = (0.45 - m) * 1.6; r -= 50 * s; g -= 28 * s; b -= 14 * s; }
-          // polar caps
-          const polar = Math.abs(lat);
-          if (polar > 0.86) {
-            const s = Math.min(1, (polar - 0.86) / 0.14);
-            r += (235 - r) * s; g += (236 - g) * s; b += (238 - b) * s;
-          }
-          const i = (y * W + x) * 4;
-          d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255;
-        }
-      }
-      ctx.putImageData(img, 0, 0);
-      return texFromCanvas(cv);
+    /* ---------- generic rocky / gas (colour, optional normal) ---------- */
+    function sampleRamp(ramp,t){
+      t=Math.max(0,Math.min(1,t));
+      for(let i=0;i<ramp.length-1;i++){const a=ramp[i],b=ramp[i+1];
+        if(t>=a.t&&t<=b.t){const k=(t-a.t)/(b.t-a.t);
+          return [a.c[0]+(b.c[0]-a.c[0])*k,a.c[1]+(b.c[1]-a.c[1])*k,a.c[2]+(b.c[2]-a.c[2])*k];}}
+      return ramp[ramp.length-1].c;
     }
-
-    // Generic rocky/gas world from a base color (Mercury, Venus, outer planets)
-    function makeRockyTexture(seed, palette, opts) {
-      opts = opts || {};
-      const W = 512, H = 256;
-      const cv = makeCanvas(W, H);
-      const ctx = cv.getContext("2d");
-      const nf = new NoiseField(seed);
-      const img = ctx.createImageData(W, H);
-      const d = img.data;
-      const banded = !!opts.banded;
-      for (let y = 0; y < H; y++) {
-        const lat = (y / H) * 2 - 1;
-        for (let x = 0; x < W; x++) {
-          const u = x / W * (opts.scale || 6), v = y / H * (opts.scale || 6) * 0.5;
+    function makeRockyMaps(seed,palette,opts){
+      opts=opts||{}; const W=opts.W||1024,H=opts.H||512;
+      const nf=new NoiseField(seed);
+      const cv=makeCanvas(W,H),ctx=cv.getContext("2d"),img=ctx.createImageData(W,H),d=img.data;
+      const h=new Float32Array(W*H), banded=!!opts.banded;
+      for(let y=0;y<H;y++){
+        const lat=(y/H)*2-1;
+        for(let x=0;x<W;x++){
+          const u=x/W*(opts.scale||6),v=y/H*(opts.scale||6)*0.5;
           let n;
-          if (banded) {
-            // gas-giant style horizontal bands with turbulent warp
-            const warp = nf.fbm(u * 0.6, v * 2.0, 4) * 0.6;
-            n = 0.5 + 0.5 * Math.sin((lat * (opts.bands || 9)) * Math.PI + warp * 6);
-            n = n * 0.6 + nf.fbm(u, v, 4) * 0.4;
-          } else {
-            n = nf.fbm(u, v, 6, 2.2, 0.55);
-          }
-          const c = sampleRamp(palette, n);
-          const i = (y * W + x) * 4;
-          d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
+          if(banded){
+            const warp=nf.fbm(u*0.6,v*2.0,4)*0.7;
+            n=0.5+0.5*Math.sin((lat*(opts.bands||9))*Math.PI+warp*6);
+            n=n*0.62+nf.fbm(u,v,4)*0.38;
+          } else { n=nf.fbm(u,v,6,2.2,0.55); }
+          const c=sampleRamp(palette,n); const i=(y*W+x)*4;
+          d[i]=c[0]; d[i+1]=c[1]; d[i+2]=c[2]; d[i+3]=255; h[y*W+x]=n;
         }
       }
-      ctx.putImageData(img, 0, 0);
-      return texFromCanvas(cv);
+      ctx.putImageData(img,0,0);
+      const out={ map:texFromCanvas(cv) };
+      if(opts.bump) out.normalMap=normalFromHeights(h,W,H,opts.bump);
+      return out;
     }
 
-    function sampleRamp(ramp, t) {
-      t = Math.max(0, Math.min(1, t));
-      for (let i = 0; i < ramp.length - 1; i++) {
-        const a = ramp[i], b = ramp[i + 1];
-        if (t >= a.t && t <= b.t) {
-          const k = (t - a.t) / (b.t - a.t);
-          return [a.c[0] + (b.c[0] - a.c[0]) * k,
-                  a.c[1] + (b.c[1] - a.c[1]) * k,
-                  a.c[2] + (b.c[2] - a.c[2]) * k];
-        }
+    /* ============================ renderer / scene ============================ */
+    const canvas=document.getElementById("scene");
+    const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});
+    _renderer=renderer;
+    renderer.setClearColor(0x000000,1);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.75));
+    renderer.setSize(window.innerWidth,window.innerHeight);
+    renderer.outputEncoding=THREE.sRGBEncoding;
+
+    const scene=new THREE.Scene();
+    const camera=new THREE.PerspectiveCamera(50,window.innerWidth/window.innerHeight,0.1,6000);
+    camera.position.set(0,0,26);
+
+    const sunLight=new THREE.DirectionalLight(0xfff2e0,2.5); sunLight.position.set(-7,3.5,8); scene.add(sunLight);
+    const ambient=new THREE.AmbientLight(0x2a3a52,0.5); scene.add(ambient);
+    const rim=new THREE.DirectionalLight(0x4a6db0,0.6); rim.position.set(8,-2,-6); scene.add(rim);
+
+    /* ---------- starfield ---------- */
+    function makeStarTexture(){
+      const c=makeCanvas(64,64),g=c.getContext("2d");
+      const grd=g.createRadialGradient(32,32,0,32,32,32);
+      grd.addColorStop(0,"rgba(255,255,255,1)"); grd.addColorStop(0.22,"rgba(255,255,255,0.9)");
+      grd.addColorStop(0.55,"rgba(255,255,255,0.18)"); grd.addColorStop(1,"rgba(255,255,255,0)");
+      g.fillStyle=grd; g.fillRect(0,0,64,64); return texFromCanvas(c);
+    }
+    const starTex=makeStarTexture();
+    function makeStarLayer(count,spread,size,opacity){
+      const geo=new THREE.BufferGeometry(),pos=new Float32Array(count*3),col=new Float32Array(count*3);
+      const rng=makeRNG(count+spread*13);
+      const pal=[[1,1,1],[0.76,0.84,1],[1,0.92,0.8],[1,0.85,0.76],[0.9,0.95,1]];
+      for(let i=0;i<count;i++){
+        pos[i*3]=(rng()*2-1)*spread; pos[i*3+1]=(rng()*2-1)*spread; pos[i*3+2]=(rng()*2-1)*spread-spread*0.2;
+        const p=pal[(rng()*pal.length)|0], b=0.6+rng()*0.4;
+        col[i*3]=p[0]*b; col[i*3+1]=p[1]*b; col[i*3+2]=p[2]*b;
       }
-      return ramp[ramp.length - 1].c;
+      geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+      geo.setAttribute("color",new THREE.BufferAttribute(col,3));
+      const mat=new THREE.PointsMaterial({size,map:starTex,vertexColors:true,transparent:true,opacity,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true});
+      const pts=new THREE.Points(geo,mat); pts.frustumCulled=false; return pts;
     }
+    const starGroup=new THREE.Group();
+    const starLayers=[ makeStarLayer(4600,1500,1.3,0.5), makeStarLayer(2600,950,2.3,0.8), makeStarLayer(1100,560,4.0,0.95) ];
+    starLayers.forEach(l=>starGroup.add(l)); scene.add(starGroup);
 
-    let _renderer; // forward ref for anisotropy
-    function texFromCanvas(cv) {
-      const t = new THREE.CanvasTexture(cv);
-      t.wrapS = THREE.RepeatWrapping;
-      t.wrapT = THREE.ClampToEdgeWrapping;
-      if (_renderer) t.anisotropy = _renderer.capabilities.getMaxAnisotropy();
-      t.needsUpdate = true;
-      return t;
-    }
-
-    /* ----------------------------------------------------------------------
-       2. Renderer / scene / camera
-       ---------------------------------------------------------------------- */
-    const canvas = document.getElementById("scene");
-    const renderer = new THREE.WebGLRenderer({
-      canvas, antialias: true, alpha: false, powerPreference: "high-performance"
-    });
-    _renderer = renderer;
-    renderer.setClearColor(0x000000, 1);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 4000);
-    camera.position.set(0, 0, 26);
-
-    // lighting — a key "sun" light + soft fill so dark sides read
-    const sunLight = new THREE.DirectionalLight(0xfff4e6, 2.1);
-    sunLight.position.set(-6, 3, 8);
-    scene.add(sunLight);
-    const fill = new THREE.AmbientLight(0x223044, 0.55);
-    scene.add(fill);
-    const rim = new THREE.DirectionalLight(0x4466aa, 0.5);
-    rim.position.set(8, -2, -6);
-    scene.add(rim);
-
-    /* ----------------------------------------------------------------------
-       3. Starfield — multiple depth layers for parallax + zoom
-       ---------------------------------------------------------------------- */
-    function makeStarTexture() {
-      const c = makeCanvas(64, 64);
-      const g = c.getContext("2d");
-      const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-      grd.addColorStop(0, "rgba(255,255,255,1)");
-      grd.addColorStop(0.25, "rgba(255,255,255,0.85)");
-      grd.addColorStop(0.55, "rgba(255,255,255,0.18)");
-      grd.addColorStop(1, "rgba(255,255,255,0)");
-      g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
-      return texFromCanvas(c);
-    }
-    const starTex = makeStarTexture();
-
-    function makeStarLayer(count, spread, size, opacity, tint) {
-      const geo = new THREE.BufferGeometry();
-      const pos = new Float32Array(count * 3);
-      const col = new Float32Array(count * 3);
-      const rng = makeRNG(count + spread * 13);
-      const palette = [
-        [1.0, 1.0, 1.0], [0.78, 0.85, 1.0], [1.0, 0.93, 0.82],
-        [1.0, 0.86, 0.78], [0.9, 0.95, 1.0]
-      ];
-      for (let i = 0; i < count; i++) {
-        pos[i * 3]     = (rng() * 2 - 1) * spread;
-        pos[i * 3 + 1] = (rng() * 2 - 1) * spread;
-        pos[i * 3 + 2] = (rng() * 2 - 1) * spread - spread * 0.2;
-        const p = palette[(rng() * palette.length) | 0];
-        const b = 0.6 + rng() * 0.4;
-        col[i * 3]     = p[0] * b * tint[0];
-        col[i * 3 + 1] = p[1] * b * tint[1];
-        col[i * 3 + 2] = p[2] * b * tint[2];
-      }
-      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-      geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
-      const mat = new THREE.PointsMaterial({
-        size, map: starTex, vertexColors: true, transparent: true,
-        opacity, depthWrite: false, blending: THREE.AdditiveBlending,
-        sizeAttenuation: true
-      });
-      const pts = new THREE.Points(geo, mat);
-      pts.frustumCulled = false;
-      return pts;
-    }
-
-    const starGroup = new THREE.Group();
-    const starLayers = [
-      makeStarLayer(4200, 1400, 1.4, 0.55, [1, 1, 1]),   // far, dim, tiny
-      makeStarLayer(2600, 900,  2.4, 0.8,  [1, 1, 1]),   // mid
-      makeStarLayer(1100, 520,  4.2, 0.95, [1, 1, 1]),   // near, bright, large
-    ];
-    starLayers.forEach(l => starGroup.add(l));
-    scene.add(starGroup);
-
-    // a faint distant galactic band (Milky Way haze) using a big additive plane
-    const bandTex = (function () {
-      const W = 1024, H = 256, cv = makeCanvas(W, H), ctx = cv.getContext("2d");
-      const nf = new NoiseField(777);
-      const img = ctx.createImageData(W, H), d = img.data;
-      for (let y = 0; y < H; y++) {
-        const fy = Math.exp(-Math.pow((y / H - 0.5) * 3.4, 2));
-        for (let x = 0; x < W; x++) {
-          let n = nf.fbm(x / W * 8, y / H * 4, 5);
-          n = Math.pow(n, 1.5);
-          const a = fy * n * 90;
-          const i = (y * W + x) * 4;
-          d[i] = 150 + n * 60; d[i + 1] = 150 + n * 40; d[i + 2] = 180; d[i + 3] = a;
-        }
-      }
-      ctx.putImageData(img, 0, 0);
-      return texFromCanvas(cv);
+    // faint galactic band
+    const bandTex=(function(){
+      const W=1024,H=256,cv=makeCanvas(W,H),ctx=cv.getContext("2d"),nf=new NoiseField(777);
+      const img=ctx.createImageData(W,H),d=img.data;
+      for(let y=0;y<H;y++){ const fy=Math.exp(-Math.pow((y/H-0.5)*3.4,2));
+        for(let x=0;x<W;x++){ let n=Math.pow(nf.fbm(x/W*8,y/H*4,5),1.5); const a=fy*n*90;
+          const i=(y*W+x)*4; d[i]=150+n*60; d[i+1]=148+n*40; d[i+2]=180; d[i+3]=a; } }
+      ctx.putImageData(img,0,0); return texFromCanvas(cv);
     })();
-    const band = new THREE.Mesh(
-      new THREE.PlaneGeometry(2600, 700),
-      new THREE.MeshBasicMaterial({ map: bandTex, transparent: true, opacity: 0.5,
-        blending: THREE.AdditiveBlending, depthWrite: false })
-    );
-    band.position.set(0, 0, -1200);
-    band.rotation.z = 0.5;
-    scene.add(band);
+    const band=new THREE.Mesh(new THREE.PlaneGeometry(2800,760),
+      new THREE.MeshBasicMaterial({map:bandTex,transparent:true,opacity:0.45,blending:THREE.AdditiveBlending,depthWrite:false}));
+    band.position.set(0,0,-1400); band.rotation.z=0.5; scene.add(band);
 
-    /* ----------------------------------------------------------------------
-       4. Shaders
-       ---------------------------------------------------------------------- */
-    const NOISE_GLSL = `
-      vec3 hash3(vec3 p){
-        p = vec3(dot(p,vec3(127.1,311.7,74.7)),
-                 dot(p,vec3(269.5,183.3,246.1)),
-                 dot(p,vec3(113.5,271.9,124.6)));
-        return fract(sin(p)*43758.5453123);
-      }
-      float noise(vec3 p){
-        vec3 i=floor(p); vec3 f=fract(p);
-        vec3 u=f*f*(3.0-2.0*f);
-        float n=mix(mix(mix(dot(hash3(i+vec3(0,0,0))-0.5,f-vec3(0,0,0)),
-                            dot(hash3(i+vec3(1,0,0))-0.5,f-vec3(1,0,0)),u.x),
-                        mix(dot(hash3(i+vec3(0,1,0))-0.5,f-vec3(0,1,0)),
-                            dot(hash3(i+vec3(1,1,0))-0.5,f-vec3(1,1,0)),u.x),u.y),
-                    mix(mix(dot(hash3(i+vec3(0,0,1))-0.5,f-vec3(0,0,1)),
-                            dot(hash3(i+vec3(1,0,1))-0.5,f-vec3(1,0,1)),u.x),
-                        mix(dot(hash3(i+vec3(0,1,1))-0.5,f-vec3(0,1,1)),
-                            dot(hash3(i+vec3(1,1,1))-0.5,f-vec3(1,1,1)),u.x),u.y),u.z);
-        return n+0.5;
-      }
-      float fbm(vec3 p){
-        float s=0.0,a=0.5;
-        for(int i=0;i<5;i++){ s+=a*noise(p); p*=2.02; a*=0.5; }
-        return s;
-      }`;
+    /* ============================ shaders ============================ */
+    const NOISE_GLSL=`
+      vec3 hash3(vec3 p){p=vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6)));return fract(sin(p)*43758.5453123);}
+      float noise(vec3 p){vec3 i=floor(p);vec3 f=fract(p);vec3 u=f*f*(3.0-2.0*f);
+        float n=mix(mix(mix(dot(hash3(i+vec3(0,0,0))-0.5,f-vec3(0,0,0)),dot(hash3(i+vec3(1,0,0))-0.5,f-vec3(1,0,0)),u.x),
+                    mix(dot(hash3(i+vec3(0,1,0))-0.5,f-vec3(0,1,0)),dot(hash3(i+vec3(1,1,0))-0.5,f-vec3(1,1,0)),u.x),u.y),
+                mix(mix(dot(hash3(i+vec3(0,0,1))-0.5,f-vec3(0,0,1)),dot(hash3(i+vec3(1,0,1))-0.5,f-vec3(1,0,1)),u.x),
+                    mix(dot(hash3(i+vec3(0,1,1))-0.5,f-vec3(0,1,1)),dot(hash3(i+vec3(1,1,1))-0.5,f-vec3(1,1,1)),u.x),u.y),u.z);
+        return n+0.5;}
+      float fbm(vec3 p){float s=0.0,a=0.5;for(int i=0;i<5;i++){s+=a*noise(p);p*=2.02;a*=0.5;}return s;}`;
 
-    // -- Sun surface (granulation + churn) --
-    function makeSunMaterial() {
-      return new THREE.ShaderMaterial({
-        uniforms: { uTime: { value: 0 } },
-        vertexShader: `
-          varying vec3 vPos; varying vec3 vNormal;
-          void main(){
-            vPos = position; vNormal = normalize(normalMatrix*normal);
-            gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0);
-          }`,
-        fragmentShader: NOISE_GLSL + `
-          uniform float uTime; varying vec3 vPos; varying vec3 vNormal;
-          void main(){
-            vec3 p = normalize(vPos);
-            float t = uTime*0.06;
-            float n = fbm(p*3.0 + vec3(t));
-            float n2 = fbm(p*7.0 - vec3(t*1.7));
-            float churn = fbm(p*1.5 + vec3(0.0,0.0,t*0.5));
-            float h = n*0.6 + n2*0.4;
-            // color ramp: deep orange -> bright yellow-white at hot spots
-            vec3 cool = vec3(0.72,0.18,0.02);
-            vec3 mid  = vec3(0.98,0.52,0.10);
-            vec3 hot  = vec3(1.0,0.93,0.62);
-            vec3 col = mix(cool, mid, smoothstep(0.35,0.6,h));
-            col = mix(col, hot, smoothstep(0.62,0.85,h+churn*0.2));
-            // limb brightening toward edge facing camera
-            float fres = pow(1.0 - max(dot(vNormal, vec3(0.0,0.0,1.0)),0.0), 1.6);
-            col += vec3(0.9,0.5,0.2)*fres*0.6;
-            gl_FragColor = vec4(col, 1.0);
-          }`
-      });
+    function makeSunMaterial(){
+      return new THREE.ShaderMaterial({ uniforms:{uTime:{value:0}},
+        vertexShader:`varying vec3 vPos;varying vec3 vNormal;void main(){vPos=position;vNormal=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+        fragmentShader:NOISE_GLSL+`uniform float uTime;varying vec3 vPos;varying vec3 vNormal;
+          void main(){vec3 p=normalize(vPos);float t=uTime*0.06;
+            float n=fbm(p*3.0+vec3(t));float n2=fbm(p*7.0-vec3(t*1.7));float churn=fbm(p*1.5+vec3(0.0,0.0,t*0.5));
+            float h=n*0.6+n2*0.4;
+            vec3 cool=vec3(0.72,0.16,0.02),mid=vec3(0.98,0.5,0.09),hot=vec3(1.0,0.92,0.6);
+            vec3 col=mix(cool,mid,smoothstep(0.35,0.6,h));col=mix(col,hot,smoothstep(0.62,0.86,h+churn*0.2));
+            float fres=pow(1.0-max(dot(vNormal,vec3(0.0,0.0,1.0)),0.0),1.6);col+=vec3(0.9,0.5,0.2)*fres*0.6;
+            gl_FragColor=vec4(col,1.0);}` });
+    }
+    function makeCoronaMaterial(){
+      return new THREE.ShaderMaterial({ uniforms:{uTime:{value:0},uColor:{value:new THREE.Color(0xff8a2a)}},
+        transparent:true,blending:THREE.AdditiveBlending,side:THREE.BackSide,depthWrite:false,
+        vertexShader:`varying vec3 vNormal;varying vec3 vPos;void main(){vNormal=normalize(normalMatrix*normal);vPos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+        fragmentShader:NOISE_GLSL+`uniform float uTime;uniform vec3 uColor;varying vec3 vNormal;varying vec3 vPos;
+          void main(){float intensity=pow(0.6-dot(vNormal,vec3(0,0,1.0)),2.3);
+            float flick=0.78+0.22*fbm(normalize(vPos)*4.0+vec3(uTime*0.3));
+            gl_FragColor=vec4(uColor*intensity*flick*1.3,intensity);}` });
+    }
+    function makeAtmosphereMaterial(color){
+      return new THREE.ShaderMaterial({ uniforms:{uColor:{value:new THREE.Color(color)}},
+        transparent:true,blending:THREE.AdditiveBlending,side:THREE.BackSide,depthWrite:false,
+        vertexShader:`varying vec3 vNormal;void main(){vNormal=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+        fragmentShader:`uniform vec3 uColor;varying vec3 vNormal;void main(){float i=pow(0.72-dot(vNormal,vec3(0,0,1.0)),3.0);gl_FragColor=vec4(uColor,1.0)*i*1.25;}` });
+    }
+    function makeNebulaMaterial(){
+      return new THREE.ShaderMaterial({ uniforms:{uTime:{value:0},uReveal:{value:0}},
+        transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,
+        vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+        fragmentShader:NOISE_GLSL+`uniform float uTime;uniform float uReveal;varying vec2 vUv;
+          void main(){vec2 uv=(vUv-0.5)*3.2;float t=uTime*0.04;vec3 p=vec3(uv,t);
+            float d1=fbm(p*1.3),d2=fbm(p*2.6+vec3(5.0)),d3=fbm(p*0.7-vec3(2.0));
+            float dens=pow(d1*d2,1.3)+d3*0.3;
+            vec3 c1=vec3(0.5,0.09,0.42),c2=vec3(0.08,0.32,0.55),c3=vec3(0.78,0.42,0.18);
+            vec3 col=mix(c1,c2,smoothstep(0.2,0.7,d2));col=mix(col,c3,smoothstep(0.55,0.9,d1)*0.6);
+            float r=length(uv);float vign=smoothstep(2.4,0.2,r);float a=dens*vign*uReveal;
+            float spark=pow(fbm(vec3(uv*9.0,t*3.0)),8.0)*3.0;col+=vec3(spark)*uReveal;
+            gl_FragColor=vec4(col*1.4,a*0.9);}` });
+    }
+    function makeBlackHoleMaterial(){
+      return new THREE.ShaderMaterial({ uniforms:{uTime:{value:0},uReveal:{value:1}},
+        transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+        vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+        fragmentShader:NOISE_GLSL+`uniform float uTime;uniform float uReveal;varying vec2 vUv;
+          void main(){vec2 uv=(vUv-0.5)*2.0;float r=length(uv);float ang=atan(uv.y,uv.x);
+            float horizon=0.30,photon=0.34;
+            float diskR=length(vec2(uv.x,uv.y/0.42));float t=uTime*0.5;
+            float swirl=fbm(vec3(cos(ang)*diskR*4.0,sin(ang)*diskR*4.0,t));
+            float disk=smoothstep(0.95,0.55,diskR)*smoothstep(0.40,0.52,diskR);disk*=(0.6+0.7*swirl);
+            float doppler=0.55+0.65*smoothstep(-1.0,1.0,sin(ang));
+            vec3 diskCol=mix(vec3(1.0,0.55,0.15),vec3(1.0,0.95,0.8),smoothstep(0.5,0.95,swirl));
+            vec3 col=diskCol*disk*doppler*2.2;
+            float ring=smoothstep(0.02,0.0,abs(r-photon));col+=vec3(1.0,0.85,0.6)*ring*1.4;
+            float inside=smoothstep(horizon+0.005,horizon-0.005,r);col*=(1.0-inside);
+            col*=smoothstep(horizon,horizon+0.06,r)*0.5+0.5;
+            float a=clamp(max(max(col.r,col.g),col.b),0.0,1.0)*uReveal;a=max(a,inside*uReveal);
+            gl_FragColor=vec4(mix(col,vec3(0.0),inside),a);}` });
     }
 
-    // -- Corona glow (back-side additive shell) --
-    function makeCoronaMaterial() {
-      return new THREE.ShaderMaterial({
-        uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(0xff8a2a) } },
-        transparent: true, blending: THREE.AdditiveBlending,
-        side: THREE.BackSide, depthWrite: false,
-        vertexShader: `
-          varying vec3 vNormal; varying vec3 vPos;
-          void main(){
-            vNormal = normalize(normalMatrix*normal);
-            vPos = position;
-            gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0);
-          }`,
-        fragmentShader: NOISE_GLSL + `
-          uniform float uTime; uniform vec3 uColor;
-          varying vec3 vNormal; varying vec3 vPos;
-          void main(){
-            float intensity = pow(0.62 - dot(vNormal, vec3(0,0,1.0)), 2.2);
-            float flick = 0.75 + 0.25*fbm(normalize(vPos)*4.0 + vec3(uTime*0.3));
-            gl_FragColor = vec4(uColor * intensity * flick * 1.4, intensity);
-          }`
-      });
-    }
+    /* ============================ bodies ============================ */
+    const bodies={}; const animatedShaders=[];
+    const earthMaps=makeEarthMaps(), moonMaps=makeMoonMaps(), marsMaps=makeMarsMaps();
 
-    // -- Atmosphere rim (for Earth) --
-    function makeAtmosphereMaterial(color) {
-      return new THREE.ShaderMaterial({
-        uniforms: { uColor: { value: new THREE.Color(color) } },
-        transparent: true, blending: THREE.AdditiveBlending,
-        side: THREE.BackSide, depthWrite: false,
-        vertexShader: `
-          varying vec3 vNormal;
-          void main(){
-            vNormal = normalize(normalMatrix*normal);
-            gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0);
-          }`,
-        fragmentShader: `
-          uniform vec3 uColor; varying vec3 vNormal;
-          void main(){
-            float i = pow(0.7 - dot(vNormal, vec3(0,0,1.0)), 3.0);
-            gl_FragColor = vec4(uColor, 1.0) * i * 1.3;
-          }`
-      });
-    }
-
-    // -- Nebula volume (raymarch-lite fbm on a billboard) --
-    function makeNebulaMaterial() {
-      return new THREE.ShaderMaterial({
-        uniforms: { uTime: { value: 0 }, uReveal: { value: 0 } },
-        transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
-        vertexShader: `
-          varying vec2 vUv;
-          void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
-        fragmentShader: NOISE_GLSL + `
-          uniform float uTime; uniform float uReveal; varying vec2 vUv;
-          void main(){
-            vec2 uv = (vUv-0.5)*3.2;
-            float t = uTime*0.04;
-            vec3 p = vec3(uv, t);
-            float d1 = fbm(p*1.3);
-            float d2 = fbm(p*2.6 + vec3(5.0));
-            float d3 = fbm(p*0.7 - vec3(2.0));
-            float dens = pow(d1*d2, 1.3) + d3*0.3;
-            // colorful gas: magenta / teal / amber mix
-            vec3 c1 = vec3(0.55,0.10,0.45);   // magenta
-            vec3 c2 = vec3(0.10,0.35,0.55);   // teal-blue
-            vec3 c3 = vec3(0.78,0.45,0.20);   // amber
-            vec3 col = mix(c1,c2, smoothstep(0.2,0.7,d2));
-            col = mix(col, c3, smoothstep(0.55,0.9,d1)*0.6);
-            float r = length(uv);
-            float vign = smoothstep(2.4, 0.2, r);
-            float a = dens * vign * uReveal;
-            // embedded bright stars
-            float spark = pow(fbm(vec3(uv*9.0, t*3.0)), 8.0)*3.0;
-            col += vec3(spark)*uReveal;
-            gl_FragColor = vec4(col*1.4, a*0.9);
-          }`
-      });
-    }
-
-    // -- Black hole: accretion disk + gravitational lensing of background --
-    function makeBlackHoleMaterial() {
-      return new THREE.ShaderMaterial({
-        uniforms: { uTime: { value: 0 }, uReveal: { value: 1 } },
-        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-        vertexShader: `
-          varying vec2 vUv;
-          void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
-        fragmentShader: NOISE_GLSL + `
-          uniform float uTime; uniform float uReveal; varying vec2 vUv;
-          // rotate
-          mat2 rot(float a){ float c=cos(a),s=sin(a); return mat2(c,-s,s,c); }
-          void main(){
-            vec2 uv = (vUv-0.5)*2.0;
-            float r = length(uv);
-            float ang = atan(uv.y, uv.x);
-            float horizon = 0.30;       // event horizon radius
-            float photon  = 0.34;       // bright photon ring
-
-            // --- accretion disk (elliptical, lensed top arc) ---
-            // distort: light from far side bends up over the hole
-            vec2 duv = uv;
-            duv.y *= 1.0;
-            float diskR = length(vec2(duv.x, duv.y/0.42)); // squashed -> seen at angle
-            float t = uTime*0.5;
-            float swirl = fbm(vec3(cos(ang*1.0)*diskR*4.0, sin(ang*1.0)*diskR*4.0, t)) ;
-            float disk = smoothstep(0.95, 0.55, diskR) * smoothstep(0.40, 0.52, diskR);
-            disk *= (0.6 + 0.7*swirl);
-            // doppler: brighter on approaching (one) side
-            float doppler = 0.55 + 0.65*smoothstep(-1.0,1.0, sin(ang));
-            vec3 diskCol = mix(vec3(1.0,0.55,0.15), vec3(1.0,0.95,0.8), smoothstep(0.5,0.95,diskR*0.0+swirl));
-            vec3 col = diskCol * disk * doppler * 2.2;
-
-            // lensed light arc straight above the hole (Einstein-ring style)
-            float ringBright = smoothstep(0.02, 0.0, abs(r - photon));
-            col += vec3(1.0,0.85,0.6) * ringBright * 1.4;
-
-            // --- the hole itself: pure black, swallow everything ---
-            float inside = smoothstep(horizon+0.005, horizon-0.005, r);
-            col *= (1.0 - inside);
-
-            // gravitational darkening just outside horizon
-            col *= smoothstep(horizon, horizon+0.06, r)*0.5 + 0.5;
-
-            float a = max(max(col.r,col.g), col.b);
-            a = clamp(a,0.0,1.0)*uReveal;
-            // keep the disk/ring; hole stays opaque black
-            a = max(a, inside*uReveal);
-            vec3 outc = mix(col, vec3(0.0), inside);
-            gl_FragColor = vec4(outc, a);
-          }`
-      });
-    }
-
-    /* ----------------------------------------------------------------------
-       5. Body factory — every body lives in `bodies`, hidden until needed
-       ---------------------------------------------------------------------- */
-    const bodies = {};
-    const animatedShaders = []; // {uniforms} updated every frame
-
-    function makePlanet(name, radius, texture, opts) {
-      opts = opts || {};
-      const group = new THREE.Group();
-      const geo = new THREE.SphereGeometry(1, 96, 96);
-      const mat = new THREE.MeshStandardMaterial({
-        map: texture, roughness: opts.roughness != null ? opts.roughness : 0.92,
-        metalness: 0.0
-      });
-      if (opts.emissive) { mat.emissive = new THREE.Color(opts.emissive); mat.emissiveIntensity = opts.emissiveIntensity || 0.2; }
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.scale.setScalar(radius);
+    function makePlanet(name,radius,maps,opts){
+      opts=opts||{};
+      const group=new THREE.Group();
+      const mat=new THREE.MeshStandardMaterial({map:maps.map,roughness:opts.roughness!=null?opts.roughness:0.9,metalness:0});
+      if(maps.normalMap){ mat.normalMap=maps.normalMap; mat.normalScale=new THREE.Vector2(opts.bump||0.7,opts.bump||0.7); }
+      const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,128,128),mat);
+      mesh.scale.setScalar(radius); mesh.rotation.z=opts.tilt||0;
+      mesh.userData={spin:opts.spin||0.12};
       group.add(mesh);
-      group.userData = { mesh, radius, spin: opts.spin || 0.12, tilt: opts.tilt || 0.0 };
-      mesh.rotation.z = opts.tilt || 0;
-      // atmosphere
-      if (opts.atmosphere) {
-        const atm = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 64), makeAtmosphereMaterial(opts.atmosphere));
-        atm.scale.setScalar(radius * 1.06);
-        group.add(atm);
-      }
-      group.visible = false;
-      scene.add(group);
-      bodies[name] = group;
-      return group;
+      if(opts.atmosphere){ const atm=new THREE.Mesh(new THREE.SphereGeometry(1,64,64),makeAtmosphereMaterial(opts.atmosphere)); atm.scale.setScalar(radius*1.05); group.add(atm); }
+      group.userData={mesh,radius}; group.visible=false; scene.add(group); bodies[name]=group; return group;
     }
+    makePlanet("earth",7.5,earthMaps,{spin:0.10,tilt:0.41,atmosphere:0x3a7fd0,roughness:0.78,bump:0.85});
+    makePlanet("moon",5.6,moonMaps,{spin:0.045,roughness:1.0,bump:1.0});
+    makePlanet("mars",7.0,marsMaps,{spin:0.11,tilt:0.44,atmosphere:0xc8663a,roughness:0.95,bump:0.8});
+    makePlanet("earthFar",3.0,earthMaps,{spin:0.08,tilt:0.41,atmosphere:0x3a7fd0,bump:0.7});
 
-    // textures
-    const earthTex = makeEarthTexture();
-    const moonTex  = makeMoonTexture();
-    const marsTex  = makeMarsTexture();
-
-    // Earth (two instances share texture: close + far for closing)
-    makePlanet("earth", 7.5, earthTex, { spin: 0.10, tilt: 0.41, atmosphere: 0x3a78c8, roughness: 0.85 });
-    makePlanet("moon", 5.5, moonTex, { spin: 0.05, roughness: 1.0 });
-    makePlanet("mars", 7.0, marsTex, { spin: 0.11, tilt: 0.44, atmosphere: 0xc86a3a, roughness: 0.95 });
-    makePlanet("earthFar", 3.2, earthTex, { spin: 0.08, tilt: 0.41, atmosphere: 0x3a78c8 });
-
-    // Sun: surface mesh + corona shell
-    (function makeSun() {
-      const g = new THREE.Group();
-      const surfMat = makeSunMaterial();
-      const surf = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 96), surfMat);
-      surf.scale.setScalar(16);
-      const corMat = makeCoronaMaterial();
-      const cor = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 64), corMat);
-      cor.scale.setScalar(16 * 1.6);
-      g.add(surf); g.add(cor);
-      // a point light so nearby planets in scale section are lit by it
-      const pl = new THREE.PointLight(0xffaa44, 0.0, 0, 2);
-      g.add(pl);
-      g.userData = { mesh: surf, corona: cor, light: pl, radius: 16, spin: 0.03 };
-      g.visible = false;
-      scene.add(g);
-      bodies.sun = g;
-      animatedShaders.push(surfMat.uniforms, corMat.uniforms);
+    // Sun (surface + corona + light)
+    (function(){
+      const g=new THREE.Group();
+      const surfMat=makeSunMaterial();
+      const surf=new THREE.Mesh(new THREE.SphereGeometry(1,128,128),surfMat); surf.scale.setScalar(16);
+      const corMat=makeCoronaMaterial();
+      const cor=new THREE.Mesh(new THREE.SphereGeometry(1,64,64),corMat); cor.scale.setScalar(16*1.55);
+      const pl=new THREE.PointLight(0xffb060,0,0,2);
+      g.add(surf); g.add(cor); g.add(pl);
+      g.userData={mesh:surf,light:pl}; g.visible=false; scene.add(g); bodies.sun=g;
+      animatedShaders.push(surfMat.uniforms,corMat.uniforms);
     })();
 
-    // scale-comparison planets (small dedicated set)
-    const mercuryTex = makeRockyTexture(11, [
-      { t: 0, c: [70, 64, 60] }, { t: 0.5, c: [130, 120, 110] }, { t: 1, c: [180, 168, 150] }
-    ]);
-    const venusTex = makeRockyTexture(23, [
-      { t: 0, c: [150, 110, 60] }, { t: 0.5, c: [206, 170, 110] }, { t: 1, c: [238, 214, 170] }
-    ], { scale: 5 });
-    function makeScaleBall(name, tex, opts) {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 64),
-        new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, metalness: 0 }));
-      m.visible = false;
-      m.userData = { spin: (opts && opts.spin) || 0.15 };
-      scene.add(m);
-      bodies[name] = m;
-      return m;
+    // scale-comparison balls
+    const mercuryMaps=makeRockyMaps(11,[{t:0,c:[68,62,58]},{t:0.5,c:[128,118,108]},{t:1,c:[182,170,152]}],{bump:35});
+    const venusMaps=makeRockyMaps(23,[{t:0,c:[150,108,58]},{t:0.5,c:[208,172,112]},{t:1,c:[240,216,172]}],{scale:5,bump:18});
+    function makeBall(name,maps,spin){
+      const mat=new THREE.MeshStandardMaterial({map:maps.map,roughness:0.95,metalness:0});
+      if(maps.normalMap){mat.normalMap=maps.normalMap;mat.normalScale=new THREE.Vector2(0.6,0.6);}
+      const m=new THREE.Mesh(new THREE.SphereGeometry(1,64,64),mat);
+      m.visible=false; m.userData={spin:spin||0.15}; scene.add(m); bodies[name]=m; return m;
     }
-    makeScaleBall("s_mercury", mercuryTex);
-    makeScaleBall("s_venus", venusTex, { spin: 0.08 });
-    const s_earth = makeScaleBall("s_earth", earthTex);
-    const s_mars = makeScaleBall("s_mars", marsTex);
-    // sun for scale = reuse a simple emissive sphere
-    (function () {
-      const surfMat = makeSunMaterial();
-      const m = new THREE.Mesh(new THREE.SphereGeometry(1, 80, 80), surfMat);
-      m.visible = false;
-      m.userData = { spin: 0.02 };
-      scene.add(m);
-      bodies.s_sun = m;
-      animatedShaders.push(surfMat.uniforms);
-    })();
+    makeBall("s_mercury",mercuryMaps,0.16);
+    makeBall("s_venus",venusMaps,0.08);
+    makeBall("s_earth",earthMaps,0.16);
+    makeBall("s_mars",marsMaps,0.17);
+    (function(){ const surfMat=makeSunMaterial(); const m=new THREE.Mesh(new THREE.SphereGeometry(1,96,96),surfMat);
+      m.visible=false; m.userData={spin:0.02}; scene.add(m); bodies.s_sun=m; animatedShaders.push(surfMat.uniforms); })();
 
-    // flythrough planets (their own laid-out line in -z)
-    const flyGroup = new THREE.Group();
-    flyGroup.visible = false;
-    scene.add(flyGroup);
-    const flyPlanets = [];
-    function addFlyPlanet(tex, radius, z, opts) {
-      opts = opts || {};
-      const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 48),
-        new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, metalness: 0,
-          emissive: opts.emissive ? new THREE.Color(opts.emissive) : 0x000000,
-          emissiveIntensity: opts.emissiveIntensity || 0 }));
-      mesh.scale.setScalar(radius);
-      mesh.position.set(opts.x || 0, opts.y || 0, z);
-      mesh.userData = { spin: opts.spin || 0.2, baseScale: radius };
-      flyGroup.add(mesh);
-      if (opts.ring) {
-        const ring = new THREE.Mesh(
-          new THREE.RingGeometry(radius * 1.4, radius * 2.3, 64),
-          new THREE.MeshBasicMaterial({ color: 0xd9c9a8, transparent: true, opacity: 0.5, side: THREE.DoubleSide })
-        );
-        ring.rotation.x = Math.PI * 0.42;
-        ring.position.copy(mesh.position);
-        flyGroup.add(ring);
-        mesh.userData.ring = ring;
-      }
-      flyPlanets.push(mesh);
-      return mesh;
-    }
-    // gas-giant textures
-    const jupTex = makeRockyTexture(61, [
-      { t: 0, c: [120, 80, 50] }, { t: 0.35, c: [200, 160, 120] },
-      { t: 0.6, c: [230, 210, 180] }, { t: 0.8, c: [180, 120, 80] }, { t: 1, c: [240, 225, 200] }
-    ], { banded: true, bands: 11 });
-    const satTex = makeRockyTexture(67, [
-      { t: 0, c: [170, 140, 90] }, { t: 0.5, c: [222, 200, 150] }, { t: 1, c: [240, 228, 196] }
-    ], { banded: true, bands: 8 });
-    const uraTex = makeRockyTexture(71, [
-      { t: 0, c: [140, 200, 205] }, { t: 0.6, c: [180, 224, 226] }, { t: 1, c: [205, 238, 238] }
-    ], { banded: true, bands: 5 });
-    const nepTex = makeRockyTexture(73, [
-      { t: 0, c: [40, 70, 170] }, { t: 0.55, c: [60, 110, 210] }, { t: 1, c: [120, 160, 240] }
-    ], { banded: true, bands: 6 });
+    /* ---------- flythrough chain (planets stream past a fixed camera) ---------- */
+    const flyGroup=new THREE.Group(); flyGroup.visible=false; scene.add(flyGroup);
+    const flyPlanets=[];
+    const jupMaps=makeRockyMaps(61,[{t:0,c:[120,80,50]},{t:0.35,c:[200,158,118]},{t:0.6,c:[232,212,182]},{t:0.8,c:[178,118,78]},{t:1,c:[240,226,200]}],{banded:true,bands:11});
+    const satMaps=makeRockyMaps(67,[{t:0,c:[170,138,90]},{t:0.5,c:[224,202,150]},{t:1,c:[242,228,196]}],{banded:true,bands:8});
+    const uraMaps=makeRockyMaps(71,[{t:0,c:[138,200,205]},{t:0.6,c:[180,224,226]},{t:1,c:[206,238,238]}],{banded:true,bands:5});
+    const nepMaps=makeRockyMaps(73,[{t:0,c:[38,68,170]},{t:0.55,c:[58,108,210]},{t:1,c:[120,160,240]}],{banded:true,bands:6});
 
-    // layout planets along -z; camera will travel from z=+ to far -z
-    // [tex, radius, z, opts]
-    const FLY = [
-      { tex: null, sun: true, r: 9, z: 10, name: "The Sun", meta: "G-type star · 1.39 million km across · 99.8% of the system's mass" },
-      { tex: mercuryTex, r: 0.8, z: -10, x: 3.4, name: "Mercury", meta: "Closest to the Sun · 4,879 km · a scorched, airless cinder" },
-      { tex: venusTex, r: 1.6, z: -34, x: -4.2, name: "Venus", meta: "12,104 km · a runaway greenhouse at 465 °C, hot enough to melt lead" },
-      { tex: earthTex, r: 1.7, z: -58, x: 4.5, name: "Earth", meta: "12,742 km · the only world known to harbour life", atmo: 0x3a78c8 },
-      { tex: marsTex, r: 1.1, z: -82, x: -4.0, name: "Mars", meta: "6,779 km · the cold red desert, home to the tallest volcano known" },
-      { tex: jupTex, r: 4.6, z: -118, x: 6.0, name: "Jupiter", meta: "139,820 km · a gas giant with a storm larger than Earth" },
-      { tex: satTex, r: 3.9, z: -165, x: -7.0, name: "Saturn", meta: "116,460 km · crowned by rings of ice barely 10 metres thick", ring: true },
-      { tex: uraTex, r: 2.4, z: -205, x: 6.5, name: "Uranus", meta: "50,724 km · an ice giant tipped on its side, rolling round the Sun" },
-      { tex: nepTex, r: 2.3, z: -242, x: -6.0, name: "Neptune", meta: "49,244 km · the windiest world, gales of 2,000 km/h in the deep cold" }
+    // local z positions (origin-facing camera; group.position.z animates them past)
+    const FLY=[
+      { sun:true, r:5.2, z:0,    x:0,    name:"The Sun",  meta:"G-type star · 1.39 million km across · 99.8% of the system's mass" },
+      { maps:mercuryMaps, r:0.9, z:-18,  x:3.4,  name:"Mercury", meta:"4,879 km · a scorched, airless cinder closest to the Sun" },
+      { maps:venusMaps,   r:1.7, z:-40,  x:-4.2, name:"Venus",   meta:"12,104 km · a runaway greenhouse at 465 °C, hot enough to melt lead" },
+      { maps:earthMaps,   r:1.8, z:-64,  x:4.5,  name:"Earth",   meta:"12,742 km · the only world known to harbour life", atmo:0x3a7fd0 },
+      { maps:marsMaps,    r:1.2, z:-88,  x:-4.0, name:"Mars",    meta:"6,779 km · the cold red desert, home to the tallest volcano known" },
+      { maps:jupMaps,     r:4.6, z:-122, x:6.2,  name:"Jupiter", meta:"139,820 km · a gas giant whose Great Red Spot dwarfs the Earth" },
+      { maps:satMaps,     r:3.9, z:-162, x:-7.2, name:"Saturn",  meta:"116,460 km · crowned by rings of ice barely 10 metres thick", ring:true },
+      { maps:uraMaps,     r:2.4, z:-200, x:6.6,  name:"Uranus",  meta:"50,724 km · an ice giant tipped on its side, rolling round the Sun" },
+      { maps:nepMaps,     r:2.3, z:-236, x:-6.2, name:"Neptune", meta:"49,244 km · the windiest world — 2,000 km/h gales in the deep cold" }
     ];
-    FLY.forEach((f, i) => {
+    FLY.forEach((f,i)=>{
       let mesh;
-      if (f.sun) {
-        const surfMat = makeSunMaterial();
-        mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 64), surfMat);
-        mesh.scale.setScalar(f.r);
-        mesh.position.set(0, 0, f.z);
-        mesh.userData = { spin: 0.04, baseScale: f.r };
-        flyGroup.add(mesh);
+      if(f.sun){
+        const surfMat=makeSunMaterial();
+        mesh=new THREE.Mesh(new THREE.SphereGeometry(1,80,80),surfMat); mesh.scale.setScalar(f.r);
+        mesh.position.set(f.x,0,f.z); mesh.userData={spin:0.04}; flyGroup.add(mesh);
         animatedShaders.push(surfMat.uniforms);
-        // glow shell
-        const cor = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 48), makeCoronaMaterial());
-        cor.scale.setScalar(f.r * 1.7);
-        cor.position.copy(mesh.position);
-        flyGroup.add(cor);
-        animatedShaders.push(cor.material.uniforms);
-        flyPlanets.push(mesh);
+        const cor=new THREE.Mesh(new THREE.SphereGeometry(1,48,48),makeCoronaMaterial()); cor.scale.setScalar(f.r*1.6); cor.position.copy(mesh.position); flyGroup.add(cor); animatedShaders.push(cor.material.uniforms);
       } else {
-        mesh = addFlyPlanet(f.tex, f.r, f.z, { x: f.x, ring: f.ring, spin: 0.25 + i * 0.03 });
-        if (f.atmo) {
-          const atm = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 32), makeAtmosphereMaterial(f.atmo));
-          atm.scale.setScalar(f.r * 1.08);
-          atm.position.copy(mesh.position);
-          flyGroup.add(atm);
-        }
+        const mat=new THREE.MeshStandardMaterial({map:f.maps.map,roughness:0.9,metalness:0});
+        if(f.maps.normalMap){mat.normalMap=f.maps.normalMap;mat.normalScale=new THREE.Vector2(0.6,0.6);}
+        mesh=new THREE.Mesh(new THREE.SphereGeometry(1,48,48),mat); mesh.scale.setScalar(f.r);
+        mesh.position.set(f.x,0,f.z); mesh.userData={spin:0.25+i*0.02}; flyGroup.add(mesh);
+        if(f.atmo){const atm=new THREE.Mesh(new THREE.SphereGeometry(1,32,32),makeAtmosphereMaterial(f.atmo));atm.scale.setScalar(f.r*1.07);atm.position.copy(mesh.position);flyGroup.add(atm);}
+        if(f.ring){const ring=new THREE.Mesh(new THREE.RingGeometry(f.r*1.4,f.r*2.3,72),new THREE.MeshBasicMaterial({color:0xd9c9a8,transparent:true,opacity:0.55,side:THREE.DoubleSide}));ring.rotation.x=Math.PI*0.42;ring.position.copy(mesh.position);flyGroup.add(ring);}
       }
-      f.mesh = mesh;
+      f.mesh=mesh; flyPlanets.push(mesh);
     });
 
-    // Nebula billboard
-    (function () {
-      const mat = makeNebulaMaterial();
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), mat);
-      m.position.set(0, 0, 0);
-      m.visible = false;
-      m.userData = { mat };
-      scene.add(m);
-      bodies.nebula = m;
-      animatedShaders.push(mat.uniforms);
-    })();
+    // nebula + black hole billboards
+    (function(){ const mat=makeNebulaMaterial(); const m=new THREE.Mesh(new THREE.PlaneGeometry(90,90),mat); m.visible=false; m.userData={mat}; scene.add(m); bodies.nebula=m; animatedShaders.push(mat.uniforms); })();
+    (function(){ const mat=makeBlackHoleMaterial(); const m=new THREE.Mesh(new THREE.PlaneGeometry(34,34),mat); m.visible=false; m.userData={mat}; scene.add(m); bodies.blackhole=m; animatedShaders.push(mat.uniforms); })();
 
-    // Black hole billboard
-    (function () {
-      const mat = makeBlackHoleMaterial();
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(34, 34), mat);
-      m.position.set(0, 0, 0);
-      m.visible = false;
-      m.userData = { mat };
-      scene.add(m);
-      bodies.blackhole = m;
-      animatedShaders.push(mat.uniforms);
-    })();
-
-    // Universe nested-scale group (concentric point shells)
-    const uniGroup = new THREE.Group();
-    uniGroup.visible = false;
-    scene.add(uniGroup);
-    function makeShell(count, radiusMin, radiusMax, size, color, opacity) {
-      const geo = new THREE.BufferGeometry();
-      const pos = new Float32Array(count * 3);
-      const rng = makeRNG(count * 7 + radiusMax);
-      for (let i = 0; i < count; i++) {
-        const r = radiusMin + rng() * (radiusMax - radiusMin);
-        const th = rng() * Math.PI * 2, ph = Math.acos(rng() * 2 - 1);
-        pos[i * 3] = r * Math.sin(ph) * Math.cos(th);
-        pos[i * 3 + 1] = r * Math.sin(ph) * Math.sin(th) * 0.7;
-        pos[i * 3 + 2] = r * Math.cos(ph);
-      }
-      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-      const mat = new THREE.PointsMaterial({ size, map: starTex, color,
-        transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending });
-      const p = new THREE.Points(geo, mat);
-      p.frustumCulled = false;
-      uniGroup.add(p);
-      return p;
+    // universe nested shells
+    const uniGroup=new THREE.Group(); uniGroup.visible=false; scene.add(uniGroup);
+    function makeShell(count,rMin,rMax,size,color,opacity,flat){
+      const geo=new THREE.BufferGeometry(),pos=new Float32Array(count*3),rng=makeRNG(count*7+rMax);
+      for(let i=0;i<count;i++){const r=rMin+rng()*(rMax-rMin),th=rng()*Math.PI*2,ph=Math.acos(rng()*2-1);
+        pos[i*3]=r*Math.sin(ph)*Math.cos(th); pos[i*3+1]=r*Math.sin(ph)*Math.sin(th)*(flat||0.7); pos[i*3+2]=r*Math.cos(ph);}
+      geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+      const mat=new THREE.PointsMaterial({size,map:starTex,color,transparent:true,opacity,depthWrite:false,blending:THREE.AdditiveBlending});
+      const p=new THREE.Points(geo,mat); p.frustumCulled=false; uniGroup.add(p); return p;
     }
-    // build a galaxy-like swarm + ever-larger faint shells
-    makeShell(6000, 4, 60, 1.2, 0xbfd0ff, 0.9);   // milky way disk
-    makeShell(3000, 80, 260, 1.6, 0xffe6c8, 0.6); // local group galaxies
-    makeShell(5000, 320, 1100, 2.2, 0xffffff, 0.4); // large scale structure
+    makeShell(7000,4,60,1.2,0xbfd0ff,0.9,0.18);   // milky-way disk (flattened)
+    makeShell(3000,80,260,1.7,0xffe6c8,0.6);
+    makeShell(5000,320,1200,2.3,0xffffff,0.4);
 
-    /* ----------------------------------------------------------------------
-       6. Render loop
-       ---------------------------------------------------------------------- */
-    const clock = new THREE.Clock();
-    let scrollVel = 0;
-
-    function render() {
-      const dt = Math.min(clock.getDelta(), 0.05);
-      const t = clock.elapsedTime;
-
-      // spin every visible body
-      for (const k in bodies) {
-        const b = bodies[k];
-        if (!b.visible) continue;
-        const mesh = b.userData && b.userData.mesh ? b.userData.mesh : b;
-        if (mesh && mesh.userData && mesh.userData.spin != null) {
-          mesh.rotation.y += mesh.userData.spin * dt;
-        } else if (b.userData && b.userData.spin != null && b.userData.mesh) {
-          b.userData.mesh.rotation.y += b.userData.spin * dt;
-        }
-      }
-      // fly planets always spin (group may be hidden though)
-      if (flyGroup.visible) {
-        flyPlanets.forEach(p => { p.rotation.y += (p.userData.spin || 0.2) * dt; });
-      }
-      // scale balls spin
-      ["s_mercury","s_venus","s_earth","s_mars","s_sun"].forEach(n => {
-        const b = bodies[n]; if (b && b.visible) b.rotation.y += (b.userData.spin || 0.1) * dt;
-      });
-
-      // shader time
-      for (let i = 0; i < animatedShaders.length; i++) {
-        if (animatedShaders[i].uTime) animatedShaders[i].uTime.value = t;
-      }
-
-      // gentle starfield drift + parallax based on scroll
-      starGroup.rotation.y += dt * 0.005;
-      starLayers[0].rotation.z += dt * 0.002;
-      starLayers[2].position.x = Math.sin(t * 0.05) * 2;
-
-      // universe group slow tumble
-      if (uniGroup.visible) uniGroup.rotation.y += dt * 0.02;
-
-      // nebula faces camera
-      if (bodies.nebula.visible) bodies.nebula.lookAt(camera.position);
-      if (bodies.blackhole.visible) bodies.blackhole.lookAt(camera.position);
-
-      renderer.render(scene, camera);
+    /* ============================ render loop ============================ */
+    const clock=new THREE.Clock(); let elapsed=0;
+    function render(){
+      const dt=Math.min(clock.getDelta(),0.05); elapsed+=dt;
+      // continuous spin on visible bodies
+      ["earth","moon","mars","earthFar","sun"].forEach(n=>{const b=bodies[n];if(b&&b.visible){const m=b.userData.mesh;m.rotation.y+=m.userData.spin*dt;}});
+      ["s_mercury","s_venus","s_earth","s_mars","s_sun"].forEach(n=>{const b=bodies[n];if(b&&b.visible)b.rotation.y+=(b.userData.spin||0.1)*dt;});
+      if(flyGroup.visible) flyPlanets.forEach(p=>{p.rotation.y+=(p.userData.spin||0.2)*dt;});
+      if(uniGroup.visible) uniGroup.rotation.y+=dt*0.02;
+      for(let i=0;i<animatedShaders.length;i++) if(animatedShaders[i].uTime) animatedShaders[i].uTime.value=elapsed;
+      starGroup.rotation.y+=dt*0.004; starLayers[0].rotation.z+=dt*0.002;
+      if(bodies.nebula.visible) bodies.nebula.lookAt(camera.position);
+      if(bodies.blackhole.visible) bodies.blackhole.lookAt(camera.position);
+      camera.lookAt(0,0,0);
+      renderer.render(scene,camera);
       requestAnimationFrame(render);
     }
+    function onResize(){const w=innerWidth,h=innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));}
+    addEventListener("resize",onResize);
 
-    /* ----------------------------------------------------------------------
-       7. Resize
-       ---------------------------------------------------------------------- */
-    function onResize() {
-      const w = window.innerWidth, h = window.innerHeight;
-      camera.aspect = w / h; camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    }
-    window.addEventListener("resize", onResize);
+    /* ============================ choreography ============================ */
+    const clamp01=v=>Math.max(0,Math.min(1,v));
+    const easeOut=v=>1-Math.pow(1-v,3);
+    const easeInOut=v=>v<0.5?4*v*v*v:1-Math.pow(-2*v+2,3)/2;
 
-    /* ----------------------------------------------------------------------
-       8. Helpers for showing/hiding & placing single-body sections
-       ---------------------------------------------------------------------- */
-    function hideAllStory() {
-      ["earth","moon","sun","mars","earthFar","nebula","blackhole",
-       "s_mercury","s_venus","s_earth","s_mars","s_sun"].forEach(n => {
-        if (bodies[n]) bodies[n].visible = false;
-      });
-      flyGroup.visible = false;
-      uniGroup.visible = false;
-    }
+    function L(id){return document.querySelectorAll("#"+id+" .line");}
+    gsap.set("#stage .line",{opacity:0,y:30});
 
-    // ease helpers
-    const clamp01 = v => Math.max(0, Math.min(1, v));
-    const easeOut = v => 1 - Math.pow(1 - v, 3);
-    const easeInOut = v => v < 0.5 ? 4*v*v*v : 1 - Math.pow(-2*v+2,3)/2;
+    const chapters=[]; // {t, roman, name}
+    const tl=gsap.timeline({paused:true,defaults:{ease:"power2.out"}});
 
-    /* A single body that grows-in from the side, holds, then drifts away.
-       side: -1 left, +1 right. The body sits on camera axis at z≈0. */
-    function bindGrowDrift(sectionId, bodyName, opts) {
-      opts = opts || {};
-      const side = opts.side || 1;
-      const fullScale = opts.scale || 1;
-      const yOff = opts.y || 0;
-      const body = bodies[bodyName];
-      const host = document.getElementById(sectionId);
+    function chapter(roman,name){ chapters.push({t:tl.duration(),roman,name}); }
 
-      ScrollTrigger.create({
-        trigger: host,
-        start: "top top",
-        end: "+=" + (opts.dist || 180) + "%",
-        pin: true,
-        pinSpacing: true,
-        scrub: true,
-        onToggle: self => { if (self.isActive) { /* shown via onUpdate */ } },
-        onEnter: () => { body.visible = true; },
-        onEnterBack: () => { body.visible = true; },
-        onLeave: () => { body.visible = false; },
-        onLeaveBack: () => { body.visible = false; },
-        onUpdate: self => {
-          const p = self.progress;            // 0..1
-          body.visible = true;
-          // phase curve: grow 0->0.32, hold 0.32->0.68, shrink 0.68->1
-          let grow = clamp01(p / 0.32);
-          let leave = clamp01((p - 0.68) / 0.32);
-          const appear = easeOut(grow) * (1 - easeInOut(leave));
-          const s = fullScale * (0.001 + appear);
-          body.scale.setScalar(Math.max(0.0001, s));
-          // drift: comes from side, settles center, exits opposite/further
-          const inX = side * (1 - easeOut(grow)) * 26;
-          const outX = -side * easeInOut(leave) * 30;
-          const m = body.userData && body.userData.mesh ? body : body;
-          body.position.x = inX + outX;
-          body.position.y = yOff + easeInOut(leave) * -6;
-          body.position.z = -easeInOut(leave) * 40 - grow * 0 ; // recede on exit
-          if (opts.onUpdate) opts.onUpdate(p, appear);
-        }
-      });
+    function textIn(lines,pos){ tl.to(lines,{opacity:1,y:0,duration:1.5,stagger:0.4,ease:"power3.out"},pos); }
+    function textOut(lines,pos){ tl.to(lines,{opacity:0,y:-22,duration:1.1,stagger:0.12,ease:"power2.in"},pos); }
+
+    // generic single-planet scene: grow-in from a side, hold for reading, drift away
+    function planetScene(opt){
+      const b=bodies[opt.body], lines=L(opt.scene), side=opt.side||1, full=opt.scale||1, hold=opt.hold||8;
+      chapter(opt.roman,opt.name);
+      tl.set(camera.position,{x:0,y:0,z:opt.camZ||26});
+      tl.set(b,{visible:true});
+      tl.set(b.position,{x:side*34,y:opt.y||0,z:0});
+      tl.set(b.scale,{x:0.0001,y:0.0001,z:0.0001});
+      tl.to(b.scale,{x:full,y:full,z:full,duration:4.2,ease:"power2.out"});
+      tl.to(b.position,{x:opt.restX!=null?opt.restX:side*7,y:opt.y||0,duration:4.2,ease:"power2.out"},"<");
+      if(opt.onArrive) tl.add(opt.onArrive,"<");
+      textIn(lines,"<1.4");
+      tl.to({},{duration:hold});
+      textOut(lines,">-0.6");
+      tl.to(b.scale,{x:0.0001,y:0.0001,z:0.0001,duration:3,ease:"power2.in"});
+      tl.to(b.position,{x:-side*40,z:-34,duration:3,ease:"power2.in"},"<");
+      if(opt.onLeave) tl.add(opt.onLeave,"<");
+      tl.set(b,{visible:false});
     }
 
-    /* ----------------------------------------------------------------------
-       9. Per-section fade-up of .line elements
-       ---------------------------------------------------------------------- */
-    function bindLines(sectionId, opts) {
-      opts = opts || {};
-      const host = document.getElementById(sectionId);
-      const lines = host.querySelectorAll(".line");
-      gsap.set(lines, { y: 28, opacity: 0 });
-      ScrollTrigger.create({
-        trigger: host,
-        start: opts.start || "top 72%",
-        onEnter: () => gsap.to(lines, { y: 0, opacity: 1, duration: 1.1, stagger: 0.13, ease: "power3.out" }),
-        onLeaveBack: () => gsap.to(lines, { y: 28, opacity: 0, duration: 0.4, stagger: 0.04, ease: "power2.in" })
-      });
-    }
+    /* --- 1 HERO --- */
+    chapter("","");
+    tl.set(camera.position,{x:0,y:0,z:30});
+    tl.to(camera.position,{z:14,duration:9,ease:"sine.inOut"});
+    textIn(L("sc-hero"),"<0.2");
+    tl.to({},{duration:3});
+    textOut(L("sc-hero"),">-0.4");
+    tl.set(camera.position,{z:26});
 
-    /* ----------------------------------------------------------------------
-       10. Wire up everything once libs ready
-       ---------------------------------------------------------------------- */
-    gsap.registerPlugin(ScrollTrigger);
+    /* --- 2 EARTH --- */
+    planetScene({scene:"sc-earth",body:"earth",side:1,restX:6.5,hold:9,roman:"I",name:"Our Place"});
 
-    const chapterEl = document.getElementById("chapter");
-    function setChapter(roman, title) {
-      chapterEl.innerHTML = roman ? `<b>${roman}</b> &nbsp; ${title}` : "";
-    }
+    /* --- 3 MOON --- */
+    planetScene({scene:"sc-moon",body:"moon",side:-1,restX:-6.5,hold:9,roman:"II",name:"The Moon"});
 
-    // ---- HERO ---- stars zoom toward viewer as you scroll the first screen
-    bindLines("hero");
-    gsap.to(camera.position, {
-      z: 8,
-      ease: "none",
-      scrollTrigger: { trigger: "#hero", start: "top top", end: "bottom top", scrub: 1 }
-    });
-    // hero text drifts up & fades
-    gsap.to("#hero .copy", {
-      y: -80, opacity: 0, ease: "none",
-      scrollTrigger: { trigger: "#hero", start: "30% top", end: "bottom top", scrub: true }
-    });
-    ScrollTrigger.create({
-      trigger: "#hero", start: "top top", end: "bottom top",
-      onEnter: () => setChapter("", ""), onEnterBack: () => setChapter("", "")
-    });
+    /* --- 4 SUN (huge, lower-right so it overflows away from the text) --- */
+    (function(){
+      const b=bodies.sun, lines=L("sc-sun"); chapter("III","The Sun");
+      tl.set(camera.position,{x:0,y:0,z:26});
+      tl.set(b,{visible:true});
+      tl.set(b.position,{x:34,y:-8,z:-10});
+      tl.set(b.scale,{x:0.4,y:0.4,z:0.4});
+      tl.to(b.scale,{x:1.7,y:1.7,z:1.7,duration:4.5,ease:"power2.out"});
+      tl.to(b.position,{x:11,y:-8,z:-10,duration:4.5,ease:"power2.out"},"<");
+      tl.to(b.userData.light,{intensity:1.2,duration:3},"<");
+      textIn(lines,"<1.4");
+      tl.to({},{duration:9});
+      textOut(lines,">-0.6");
+      tl.to(b.scale,{x:0.2,y:0.2,z:0.2,duration:3,ease:"power2.in"});
+      tl.to(b.position,{x:-40,z:-44,duration:3,ease:"power2.in"},"<");
+      tl.to(b.userData.light,{intensity:0,duration:2},"<");
+      tl.set(b,{visible:false});
+    })();
 
-    // reset camera z after hero (place sets its own)
-    ScrollTrigger.create({
-      trigger: "#place", start: "top bottom",
-      onEnter: () => { camera.position.z = 26; },
-    });
+    /* --- 5 SCALE --- */
+    (function(){
+      chapter("IV","Scale");
+      const cap=document.getElementById("scaleCaption");
+      const balls=[{b:bodies.s_mercury,d:4879},{b:bodies.s_venus,d:12104},{b:bodies.s_earth,d:12742},{b:bodies.s_mars,d:6779}];
+      const base=1.3/12742, sunFull=12742*base*70;
+      const proxy={p:0};
+      tl.set(camera.position,{x:0,y:0,z:26});
+      tl.set([bodies.s_mercury,bodies.s_venus,bodies.s_earth,bodies.s_mars,bodies.s_sun],{visible:true});
+      textIn(L("sc-scale"),"<0.3");
+      tl.to(cap,{opacity:1,duration:1.2},"<");
+      tl.fromTo(proxy,{p:0},{p:1,duration:17,ease:"power1.inOut",onUpdate:()=>{
+        const p=proxy.p;
+        const rockyIn=clamp01(p/0.30);
+        balls.forEach((o,i)=>{const r=o.d*base;const local=clamp01(rockyIn*1.0-i*0.05);const s=Math.max(0.0001,r*easeOut(clamp01(local*1.2)));o.b.scale.setScalar(s);o.b.position.set((i-1.5)*7,1.5,0);});
+        const sunP=clamp01((p-0.42)/0.5);const ss=Math.max(0.0001,sunFull*easeOut(sunP));
+        bodies.s_sun.scale.setScalar(ss);bodies.s_sun.position.set(0,1.5,-ss*0.8-30);
+        camera.position.z=26+sunP*120;
+        if(p<0.30)cap.textContent="Mercury · Venus · Earth · Mars — to the same scale.";
+        else if(p<0.45)cap.textContent="Four rocky worlds, side by side.";
+        else if(p<0.75)cap.textContent="Now bring in the Sun…";
+        else cap.textContent="Earth is a single pixel beside it.";
+      }});
+      tl.to(cap,{opacity:0,duration:1},">-0.5");
+      textOut(L("sc-scale"),"<");
+      tl.set([bodies.s_mercury,bodies.s_venus,bodies.s_earth,bodies.s_mars,bodies.s_sun],{visible:false});
+      tl.set(camera.position,{z:26});
+    })();
 
-    // ---- 2 OUR PLACE ----
-    bindLines("place");
-    bindGrowDrift("place", "earth", { side: 1, scale: 1.0, y: 0, dist: 170 });
-    ScrollTrigger.create({ trigger: "#place", start: "top center", end: "bottom center",
-      onToggle: s => { if (s.isActive) setChapter("I", "Our Place"); } });
+    /* --- 6 FLYTHROUGH (planets stream past fixed origin-facing camera) --- */
+    (function(){
+      chapter("V","The Solar System");
+      const fl=document.getElementById("flyLabel"),fn=document.getElementById("flyName"),fm=document.getElementById("flyMeta"),fi=document.getElementById("flyIdx");
+      let cur=-1; const proxy={p:0};
+      tl.set(camera.position,{x:0,y:0,z:32});
+      tl.set(flyGroup,{visible:true});
+      textIn(L("sc-fly"),"<0.2");
+      tl.to({},{duration:2});
+      textOut(L("sc-fly"),">-0.4");
+      tl.fromTo(proxy,{p:0},{p:1,duration:30,ease:"none",onUpdate:()=>{
+        const p=proxy.p;
+        flyGroup.position.z=-20+p*310;            // chain streams toward +z, past camera at z=32
+        camera.position.x=Math.sin(p*Math.PI*2.0)*2.4;
+        camera.position.y=Math.cos(p*Math.PI*1.3)*1.2;
+        // nearest planet just in front of camera (worldZ slightly < camera.z)
+        let best=-1,bestD=1e9;
+        for(let i=0;i<FLY.length;i++){const wz=FLY[i].z+flyGroup.position.z;const d=Math.abs(wz-(camera.position.z-12));if(wz<camera.position.z+4&&d<bestD){bestD=d;best=i;}}
+        if(best!==-1&&best!==cur){cur=best;const f=FLY[best];fi.textContent=best===0?"":("Planet "+String(best).padStart(2,"0"));fn.textContent=f.name;fm.textContent=f.meta;gsap.fromTo(fl,{opacity:0,y:18},{opacity:1,y:0,duration:0.7,ease:"power2.out"});}
+      }});
+      tl.to(fl,{opacity:0,duration:0.8});
+      tl.set(flyGroup,{visible:false});
+      tl.set(camera.position,{x:0,y:0,z:26});
+    })();
 
-    // ---- 3 MOON ----
-    bindLines("moon");
-    bindGrowDrift("moon", "moon", { side: -1, scale: 1.0, dist: 170 });
-    ScrollTrigger.create({ trigger: "#moon", start: "top center", end: "bottom center",
-      onToggle: s => { if (s.isActive) setChapter("II", "The Moon"); } });
+    /* --- 7 MARS --- */
+    planetScene({scene:"sc-mars",body:"mars",side:1,restX:6.5,hold:9,roman:"VI",name:"Mars"});
 
-    // ---- 4 SUN ---- (huge, partly off-screen)
-    bindLines("sun");
-    {
-      const body = bodies.sun;
-      const host = document.getElementById("sun");
-      ScrollTrigger.create({
-        trigger: host, start: "top top", end: "+=190%",
-        pin: true, scrub: true,
-        onEnter: () => { body.visible = true; }, onEnterBack: () => { body.visible = true; },
-        onLeave: () => { body.visible = false; }, onLeaveBack: () => { body.visible = false; },
-        onToggle: s => { if (s.isActive) setChapter("III", "The Sun"); },
-        onUpdate: self => {
-          const p = self.progress;
-          body.visible = true;
-          const grow = clamp01(p / 0.34);
-          const leave = clamp01((p - 0.70) / 0.30);
-          const appear = easeOut(grow) * (1 - easeInOut(leave));
-          // sun is enormous: scale it way up, sit it lower-right so it overflows
-          const s = 1.4 + appear * 1.7;
-          body.scale.setScalar(s);
-          body.position.x = 10 + (1 - easeOut(grow)) * 24 - easeInOut(leave) * 30;
-          body.position.y = -8 - easeInOut(leave) * 8;
-          body.position.z = -10 - easeInOut(leave) * 40;
-          if (body.userData.light) body.userData.light.intensity = appear * 1.2;
-        }
-      });
-    }
+    /* --- 8 DEEP SPACE / NEBULA --- */
+    (function(){
+      chapter("VII","Deep Space");
+      const b=bodies.nebula,u=b.userData.mat.uniforms,lines=L("sc-deep"),proxy={p:0};
+      tl.set(camera.position,{x:0,y:0,z:26});
+      tl.set(b,{visible:true}); tl.set(b.scale,{x:0.6,y:0.6,z:0.6});
+      tl.fromTo(proxy,{p:0},{p:1,duration:14,ease:"power1.inOut",onUpdate:()=>{
+        const p=proxy.p; u.uReveal.value=easeInOut(clamp01(p/0.32))*(1-easeInOut(clamp01((p-0.72)/0.28)));
+        b.scale.setScalar(0.6+p*0.8); camera.position.z=26-p*4;
+      }});
+      // text rides on top of the nebula reveal
+      textIn(lines,"-=12");
+      textOut(lines,"-=2.5");
+      tl.set(b,{visible:false}); tl.set(camera.position,{z:26});
+    })();
 
-    // ---- 5 SCALE ---- rocky worlds then the Sun dwarfs them
-    bindLines("scale");
-    {
-      const host = document.getElementById("scale");
-      const cap = document.getElementById("scaleCaption");
-      const set = bodies;
-      const balls = [
-        { b: set.s_mercury, d: 4879,  label: "Mercury" },
-        { b: set.s_venus,   d: 12104, label: "Venus" },
-        { b: set.s_earth,   d: 12742, label: "Earth" },
-        { b: set.s_mars,    d: 6779,  label: "Mars" }
+    /* --- 9 BLACK HOLE --- */
+    (function(){
+      chapter("VIII","Black Holes");
+      const b=bodies.blackhole,u=b.userData.mat.uniforms,lines=L("sc-hole"),proxy={p:0};
+      tl.set(camera.position,{x:0,y:0,z:24});
+      tl.set(b,{visible:true});
+      tl.fromTo(proxy,{p:0},{p:1,duration:14,ease:"power1.inOut",onUpdate:()=>{
+        const p=proxy.p; u.uReveal.value=easeOut(clamp01(p/0.3))*(1-easeInOut(clamp01((p-0.74)/0.26)));
+        b.scale.setScalar(0.7+easeOut(clamp01(p/0.4))*0.7);
+      }});
+      textIn(lines,"-=12");
+      textOut(lines,"-=2.5");
+      tl.set(b,{visible:false});
+    })();
+
+    /* --- 10 OBSERVABLE UNIVERSE --- */
+    (function(){
+      chapter("IX","The Observable Universe");
+      const ul=document.getElementById("uniLabel"),ut=document.getElementById("uniTier"),un=document.getElementById("uniName"),us=document.getElementById("uniSpan"),end=document.getElementById("uniEnd");
+      const tiers=[
+        {t:"Scale 01",n:"Earth",s:"12,742 kilometres across"},
+        {t:"Scale 02",n:"The Solar System",s:"≈ 9 billion km to Neptune's orbit"},
+        {t:"Scale 03",n:"The Milky Way",s:"100,000 light-years · 200–400 billion stars"},
+        {t:"Scale 04",n:"The Local Group",s:"≈ 10 million light-years · 80+ galaxies"},
+        {t:"Scale 05",n:"The Observable Universe",s:"93 billion light-years · 2 trillion galaxies"}
       ];
-      // scale radius by real diameter (Earth=1.3 units baseline)
-      const base = 1.3 / 12742;
-      ScrollTrigger.create({
-        trigger: host, start: "top top", end: "+=320%",
-        pin: true, scrub: true,
-        onEnter: () => showScale(), onEnterBack: () => showScale(),
-        onLeave: () => hideScale(), onLeaveBack: () => hideScale(),
-        onToggle: s => { if (s.isActive) setChapter("IV", "Scale"); },
-        onUpdate: self => {
-          const p = self.progress;
-          showScale();
-          // phase A (0-0.45): four rockies grow in a row
-          // phase B (0.45-1): the Sun grows in behind and dwarfs them
-          const rockyIn = clamp01(p / 0.30);
-          balls.forEach((o, i) => {
-            const r = o.d * base;
-            const local = clamp01((rockyIn) * 1.0 - i * 0.05);
-            const s = r * easeOut(clamp01(local * 1.2));
-            o.b.scale.setScalar(Math.max(0.0001, s));
-            const spread = 7;
-            o.b.position.set((i - 1.5) * spread, 1.5, 0);
-          });
-          // sun
-          const sunB = set.s_sun;
-          const sunP = clamp01((p - 0.42) / 0.5);
-          // real ratio sun/earth ~ 109 -> but cap visually; still jaw-dropping
-          const sunFull = 12742 * base * 70; // compressed but huge
-          const ss = Math.max(0.0001, sunFull * easeOut(sunP));
-          sunB.scale.setScalar(ss);
-          sunB.position.set(0, 1.5, -ss * 0.8 - 30);
-          // camera pulls back as sun grows so it stays (barely) in frame
-          camera.position.z = 26 + sunP * 120;
-          // captions
-          if (p < 0.30) cap.textContent = "Mercury · Venus · Earth · Mars — the rocky worlds.";
-          else if (p < 0.45) cap.textContent = "Side by side, to the same scale.";
-          else if (p < 0.75) cap.textContent = "Now bring in the Sun…";
-          else cap.textContent = "Earth is a single pixel beside it.";
-        }
-      });
-      function showScale() {
-        balls.forEach(o => o.b.visible = true);
-        set.s_sun.visible = true;
-      }
-      function hideScale() {
-        balls.forEach(o => o.b.visible = false);
-        set.s_sun.visible = false;
-        camera.position.z = 26;
-      }
-    }
+      let cur=-1; const proxy={p:0};
+      tl.set(uniGroup,{visible:true});
+      textIn(L("sc-uni"),"<0.2");
+      tl.to({},{duration:1.5});
+      textOut(L("sc-uni"),">-0.4");
+      tl.fromTo(proxy,{p:0},{p:1,duration:20,ease:"power1.inOut",onUpdate:()=>{
+        const p=proxy.p; camera.position.set(0,0,6*Math.pow(230,p));
+        const idx=Math.min(tiers.length-1,Math.floor(p*tiers.length));
+        if(idx!==cur){cur=idx;const ti=tiers[idx];ut.textContent=ti.t;un.textContent=ti.n;us.textContent=ti.s;gsap.fromTo(ul,{opacity:0,y:16},{opacity:1,y:0,duration:0.8,ease:"power2.out"});}
+        if(p>0.9){ul.style.opacity=String(Math.max(0,1-(p-0.9)/0.1));end.style.opacity=String(clamp01((p-0.9)/0.08));} else end.style.opacity="0";
+      }});
+      tl.to(end,{opacity:1,duration:1});
+      tl.to({},{duration:2.5});
+      tl.to(end,{opacity:0,duration:1.2});
+      tl.set(uniGroup,{visible:false});
+      tl.set(camera.position,{x:0,y:0,z:26});
+    })();
 
-    // ---- 6 FLYTHROUGH ---- camera travels down -z past every planet
-    bindLines("fly");
-    {
-      const host = document.getElementById("fly");
-      const flyLabel = document.getElementById("flyLabel");
-      const flyName = document.getElementById("flyName");
-      const flyMeta = document.getElementById("flyMeta");
-      const flyIdx = document.getElementById("flyIdx");
-      const startZ = 30;
-      const endZ = -270;
-      let curLabel = -1;
-      ScrollTrigger.create({
-        trigger: host, start: "top top", end: "+=620%",
-        pin: true, scrub: 0.5,
-        onEnter: () => { flyGroup.visible = true; starGroup.visible = true; },
-        onEnterBack: () => { flyGroup.visible = true; },
-        onLeave: () => { flyGroup.visible = false; flyLabel.style.opacity = 0; camera.position.set(0,0,26); camera.lookAt(0,0,0); },
-        onLeaveBack: () => { flyGroup.visible = false; flyLabel.style.opacity = 0; camera.position.set(0,0,26); camera.lookAt(0,0,0); },
-        onToggle: s => { if (s.isActive) setChapter("V", "The Solar System"); },
-        onUpdate: self => {
-          const p = self.progress;
-          flyGroup.visible = true;
-          // camera glides through; slight S-curve in x for cinematic feel
-          const z = startZ + (endZ - startZ) * p;
-          camera.position.z = z;
-          camera.position.x = Math.sin(p * Math.PI * 2.0) * 3.0;
-          camera.position.y = Math.cos(p * Math.PI * 1.3) * 1.5;
-          camera.lookAt(0, 0, z - 20);
-          // pick nearest planet ahead to label
-          let best = -1, bestD = 1e9;
-          for (let i = 0; i < FLY.length; i++) {
-            const pz = FLY[i].mesh.position.z;
-            const d = (camera.position.z - 14) - pz; // ahead of camera
-            if (d > -6 && d < 34 && d < bestD) { bestD = d; best = i; }
-          }
-          if (best !== -1 && best !== curLabel) {
-            curLabel = best;
-            const f = FLY[best];
-            flyIdx.textContent = (best === 0 ? "" : "Planet " + (String(best).padStart(2,"0")));
-            flyName.textContent = f.name;
-            flyMeta.textContent = f.meta;
-            gsap.fromTo(flyLabel, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" });
-          }
-          if (best === -1) flyLabel.style.opacity = 0;
-        }
-      });
-    }
+    /* --- 11 CLOSING --- */
+    (function(){
+      chapter("X","Look Up");
+      const b=bodies.earthFar,lines=L("sc-closing");
+      tl.set(camera.position,{x:0,y:0,z:26});
+      tl.set(b,{visible:true}); tl.set(b.position,{x:9,y:-6,z:-8}); tl.set(b.scale,{x:1,y:1,z:1});
+      textIn(lines,"<0.4");
+      tl.to({},{duration:5});
+    })();
 
-    // reset camera when entering Mars from the fly section
-    ScrollTrigger.create({
-      trigger: "#mars", start: "top bottom",
-      onEnter: () => { camera.position.set(0,0,26); camera.lookAt(0,0,0); }
+    /* ============================ transport / controls ============================ */
+    const transport=document.getElementById("transport");
+    const pp=document.getElementById("pp");
+    const track=document.getElementById("track");
+    const fill=document.getElementById("fill");
+    const head=document.getElementById("head");
+    const tnow=document.getElementById("tnow");
+    const ttot=document.getElementById("ttot");
+    const chapterEl=document.getElementById("chapter");
+    const endcard=document.getElementById("endcard");
+
+    function fmt(s){s=Math.max(0,s|0);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
+    let lastChapter=-1;
+    function updateChapter(t){
+      let idx=0; for(let i=0;i<chapters.length;i++) if(chapters[i].t<=t+0.001) idx=i;
+      if(idx!==lastChapter){lastChapter=idx;const c=chapters[idx];chapterEl.innerHTML=c.roman?("<b>"+c.roman+"</b> &nbsp; "+c.name):"";}
+    }
+    tl.eventCallback("onUpdate",()=>{
+      const p=tl.progress(), t=tl.time(), dur=tl.duration();
+      fill.style.width=(p*100)+"%"; head.style.left=(p*100)+"%";
+      tnow.textContent=fmt(t); ttot.textContent=fmt(dur);
+      updateChapter(t);
+    });
+    tl.eventCallback("onComplete",()=>{
+      pp.textContent="Replay";
+      gsap.to(endcard,{opacity:1,duration:1});
+      showTransport();
     });
 
-    // ---- 7 MARS ----
-    bindLines("mars");
-    bindGrowDrift("mars", "mars", { side: 1, scale: 1.0, dist: 180 });
-    ScrollTrigger.create({ trigger: "#mars", start: "top center", end: "bottom center",
-      onToggle: s => { if (s.isActive) setChapter("VI", "Mars"); } });
-
-    // ---- 8 DEEP SPACE / NEBULA ----
-    bindLines("deep");
-    {
-      const body = bodies.nebula;
-      const host = document.getElementById("deep");
-      ScrollTrigger.create({
-        trigger: host, start: "top top", end: "+=200%",
-        pin: true, scrub: true,
-        onEnter: () => { body.visible = true; }, onEnterBack: () => { body.visible = true; },
-        onLeave: () => { body.visible = false; }, onLeaveBack: () => { body.visible = false; },
-        onToggle: s => { if (s.isActive) setChapter("VII", "Deep Space"); },
-        onUpdate: self => {
-          const p = self.progress;
-          body.visible = true;
-          const reveal = easeInOut(clamp01(p / 0.4)) * (1 - easeInOut(clamp01((p - 0.7) / 0.3)));
-          body.userData.mat.uniforms.uReveal.value = reveal;
-          body.scale.setScalar(0.6 + p * 0.8);
-          camera.position.z = 26 - p * 6;
-        }
-      });
+    function setPlaying(on){
+      if(on){ if(tl.progress()>=1) tl.restart(); else tl.play(); pp.textContent="Pause"; gsap.to(endcard,{opacity:0,duration:0.4}); }
+      else { tl.pause(); pp.textContent="Play"; }
     }
+    pp.addEventListener("click",()=>{ setPlaying(tl.paused()); });
+    document.getElementById("replay").addEventListener("click",()=>{ tl.restart(); pp.textContent="Pause"; gsap.to(endcard,{opacity:0,duration:0.4}); });
 
-    // ---- 9 BLACK HOLE ----
-    bindLines("hole");
-    {
-      const body = bodies.blackhole;
-      const host = document.getElementById("hole");
-      ScrollTrigger.create({
-        trigger: host, start: "top top", end: "+=210%",
-        pin: true, scrub: true,
-        onEnter: () => { body.visible = true; }, onEnterBack: () => { body.visible = true; },
-        onLeave: () => { body.visible = false; }, onLeaveBack: () => { body.visible = false; },
-        onToggle: s => { if (s.isActive) setChapter("VIII", "Black Holes"); },
-        onUpdate: self => {
-          const p = self.progress;
-          body.visible = true;
-          const reveal = easeOut(clamp01(p / 0.3)) * (1 - easeInOut(clamp01((p - 0.72) / 0.28)));
-          body.userData.mat.uniforms.uReveal.value = reveal;
-          const s = 0.7 + easeOut(clamp01(p / 0.4)) * 0.7;
-          body.scale.setScalar(s);
-          body.rotation.z += 0; // billboarded
-          camera.position.z = 24;
-        }
-      });
+    // scrub
+    let scrubbing=false, resumeAfter=false;
+    function seekFromEvent(e){
+      const rect=track.getBoundingClientRect();
+      const cx=(e.touches?e.touches[0].clientX:e.clientX);
+      const p=clamp01((cx-rect.left)/rect.width);
+      tl.progress(p);
     }
+    function startScrub(e){ scrubbing=true; resumeAfter=!tl.paused(); tl.pause(); seekFromEvent(e); e.preventDefault(); }
+    function moveScrub(e){ if(scrubbing){ seekFromEvent(e); } }
+    function endScrub(){ if(scrubbing){ scrubbing=false; if(resumeAfter&&tl.progress()<1){ tl.play(); pp.textContent="Pause"; } } }
+    track.addEventListener("mousedown",startScrub); addEventListener("mousemove",moveScrub); addEventListener("mouseup",endScrub);
+    track.addEventListener("touchstart",startScrub,{passive:false}); addEventListener("touchmove",moveScrub,{passive:false}); addEventListener("touchend",endScrub);
 
-    // ---- 10 OBSERVABLE UNIVERSE ---- nested zoom-out with labels
-    {
-      const host = document.getElementById("universe");
-      const endCopy = document.getElementById("universeEnd");
-      const uniLabel = document.getElementById("uniLabel");
-      const uniTier = document.getElementById("uniTier");
-      const uniName = document.getElementById("uniName");
-      const uniSpan = document.getElementById("uniSpan");
-      const tiers = [
-        { t: "Scale 01", n: "Earth", s: "12,742 kilometres across" },
-        { t: "Scale 02", n: "The Solar System", s: "≈ 9 billion kilometres to Neptune's orbit" },
-        { t: "Scale 03", n: "The Milky Way", s: "100,000 light-years · 200–400 billion stars" },
-        { t: "Scale 04", n: "The Local Group", s: "≈ 10 million light-years · 80+ galaxies" },
-        { t: "Scale 05", n: "The Observable Universe", s: "93 billion light-years · 2 trillion galaxies" }
-      ];
-      let curTier = -1;
-      bindLines("universe", { start: "top 80%" });
-      ScrollTrigger.create({
-        trigger: host, start: "top top", end: "+=420%",
-        pin: true, scrub: true,
-        onEnter: () => { uniGroup.visible = true; starGroup.visible = true; },
-        onEnterBack: () => { uniGroup.visible = true; },
-        onLeave: () => { uniGroup.visible = false; uniLabel.style.opacity = 0; camera.position.set(0,0,26); },
-        onLeaveBack: () => { uniGroup.visible = false; uniLabel.style.opacity = 0; camera.position.set(0,0,26); },
-        onToggle: s => { if (s.isActive) setChapter("IX", "The Observable Universe"); },
-        onUpdate: self => {
-          const p = self.progress;
-          uniGroup.visible = true;
-          // camera pulls back exponentially to fake orders-of-magnitude zoom
-          const z = 6 * Math.pow(220, p);   // 6 -> ~1300
-          camera.position.z = z;
-          const idx = Math.min(tiers.length - 1, Math.floor(p * tiers.length));
-          if (idx !== curTier) {
-            curTier = idx;
-            const ti = tiers[idx];
-            uniTier.textContent = ti.t; uniName.textContent = ti.n; uniSpan.textContent = ti.s;
-            gsap.fromTo(uniLabel, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.7, ease: "power2.out" });
-          }
-          // ending line
-          if (p > 0.92) {
-            uniLabel.style.opacity = String(Math.max(0, 1 - (p - 0.92) / 0.08));
-            endCopy.style.opacity = String(clamp01((p - 0.9) / 0.08));
-          } else {
-            endCopy.style.opacity = "0";
-          }
-        }
-      });
-    }
-
-    // reset before closing
-    ScrollTrigger.create({
-      trigger: "#closing", start: "top bottom",
-      onEnter: () => { camera.position.set(0,0,26); camera.lookAt(0,0,0); }
+    // keyboard: space toggles, arrows nudge
+    addEventListener("keydown",e=>{
+      if(e.code==="Space"){e.preventDefault(); setPlaying(tl.paused());}
+      else if(e.code==="ArrowRight"){ tl.time(Math.min(tl.duration(),tl.time()+5)); }
+      else if(e.code==="ArrowLeft"){ tl.time(Math.max(0,tl.time()-5)); }
     });
 
-    // ---- 11 CLOSING ----
-    bindLines("closing");
-    {
-      const body = bodies.earthFar;
-      const host = document.getElementById("closing");
-      ScrollTrigger.create({
-        trigger: host, start: "top center", end: "bottom bottom",
-        onToggle: s => { if (s.isActive) { setChapter("X", "Look Up"); } },
-        onEnter: () => { body.visible = true; },
-        onEnterBack: () => { body.visible = true; },
-        onLeave: () => { body.visible = false; },
-        onUpdate: self => {
-          body.visible = true;
-          body.scale.setScalar(1);
-          body.position.set(8, -6, -8);
-        }
-      });
-    }
-
-    /* ----------------------------------------------------------------------
-       11. Boot — show loader until first frames composed
-       ---------------------------------------------------------------------- */
-    const loader = document.getElementById("loader");
-    const loaderBar = loader.querySelector(".bar i");
-    const progressEl = document.getElementById("progress");
-
-    // global scroll progress hairline
-    ScrollTrigger.create({
-      start: 0, end: "max",
-      onUpdate: self => { progressEl.style.width = (self.progress * 100) + "%"; }
+    // click anywhere (not on transport) toggles play/pause
+    document.getElementById("stage").style.pointerEvents="none";
+    addEventListener("click",e=>{
+      if(transport.contains(e.target)||endcard.contains(e.target)||document.getElementById("start").contains(e.target)) return;
+      if(!started) return;
+      setPlaying(tl.paused());
     });
 
-    // warm up: render a few frames, fake-load the bar, then reveal
-    let warm = 0;
-    function warmup() {
-      renderer.render(scene, camera);
-      warm++;
-      loaderBar.style.width = Math.min(100, warm * 12) + "%";
-      if (warm < 9) {
-        requestAnimationFrame(warmup);
-      } else {
-        loader.classList.add("gone");
-        setTimeout(() => { loader.style.display = "none"; }, 1100);
-        ScrollTrigger.refresh();
-        clock.start();
-        render();
-        // intro: hero lines already bound; nudge them in
-        gsap.fromTo("#hero .line",
-          { y: 40, opacity: 0 },
-          { y: 0, opacity: 1, duration: 1.6, stagger: 0.25, ease: "power3.out", delay: 0.2 });
+    // auto-hide transport
+    let idleTimer;
+    function showTransport(){ transport.classList.remove("idle"); clearTimeout(idleTimer); idleTimer=setTimeout(()=>{ if(!tl.paused()&&!scrubbing) transport.classList.add("idle"); },2600); }
+    addEventListener("mousemove",showTransport);
+    addEventListener("touchstart",showTransport);
+
+    /* ============================ boot ============================ */
+    let started=false;
+    const startEl=document.getElementById("start");
+    const loadBar=startEl.querySelector("#loadline .bar i");
+
+    // intro reveal of start screen
+    gsap.to("#sKicker",{opacity:1,duration:1.2,delay:0.2});
+    gsap.to("#sTitle",{opacity:1,duration:1.6,delay:0.4});
+    gsap.to("#sSub",{opacity:1,duration:1.4,delay:0.9});
+
+    // warm up the renderer (compile shaders / upload textures) behind the start screen
+    let warm=0;
+    function warmup(){
+      renderer.render(scene,camera); warm++;
+      loadBar.style.width=Math.min(100,warm*9)+"%";
+      if(warm<12){ requestAnimationFrame(warmup); }
+      else {
+        document.getElementById("loadline").style.opacity="0";
+        gsap.to("#playBtn",{opacity:1,duration:1.0});
+        clock.start(); render();
       }
     }
     requestAnimationFrame(warmup);
 
-    // refresh triggers after fonts load (layout shift safety)
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => ScrollTrigger.refresh());
-    }
-    window.addEventListener("load", () => ScrollTrigger.refresh());
+    document.getElementById("playBtn").addEventListener("click",()=>{
+      if(started) return; started=true;
+      startEl.classList.add("gone");
+      setTimeout(()=>{ startEl.style.display="none"; },1100);
+      ttot.textContent=fmt(tl.duration());
+      showTransport();
+      tl.play();
+      pp.textContent="Pause";
+    });
 
   })();
   </script>
